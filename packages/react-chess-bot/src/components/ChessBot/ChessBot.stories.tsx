@@ -29,9 +29,6 @@ const meta = {
       engineType: "fairy-stockfish",
     },
   },
-  parameters: {
-    layout: "centered",
-  },
 } satisfies Meta<typeof ChessBot.Player>;
 
 export default meta;
@@ -98,13 +95,16 @@ function MatchControls({ initialFen }: { initialFen: string }) {
           Match
         </span>
         <span className="text-size-xs font-semibold uppercase tracking-wide text-text-secondary">
-          {info.isGameOver ? "game over" : `${game.turn()} to move`}
+          {info.isGameOver
+            ? "game over"
+            : `${info.turn === "w" ? "White" : "Black"} to move`}
         </span>
       </div>
       <div className="mt-2 grid grid-cols-2 gap-2 text-size-xs text-text-secondary">
-        <span>plies: {game.history().length}</span>
+        <span>half-moves: {game.history().length}</span>
         <span>
-          view: {isLatestMove ? "live" : `history @ ${currentMoveIndex}`}
+          view:{" "}
+          {isLatestMove ? "live" : `after ${currentMoveIndex + 1} half-moves`}
         </span>
         <span>orientation: {orientation}</span>
         <span>last move: {info.lastMove?.san ?? "none"}</span>
@@ -117,7 +117,7 @@ function MatchControls({ initialFen }: { initialFen: string }) {
           Reset
         </Button>
         <Button variant="outline" onClick={() => methods.goToStart()}>
-          Start
+          Beginning
         </Button>
         <Button variant="outline" onClick={() => methods.goToEnd()}>
           Latest
@@ -158,13 +158,14 @@ function LevelSelector({
           Difficulty
         </span>
         <span className="text-size-xs text-text-secondary">
-          {LEVEL_LABELS[level]} · ~{resolved.approximateElo} ELO
+          {LEVEL_LABELS[level]} · ~{resolved.approximateElo} Elo
         </span>
       </div>
       <div className="flex gap-1">
         {allLevels.map((l) => (
           <button
             key={l}
+            aria-pressed={level === l}
             onClick={() => onChange(l)}
             className={`flex flex-1 items-center justify-center rounded py-1.5 text-size-xs font-semibold transition-colors ${
               level === l
@@ -177,12 +178,29 @@ function LevelSelector({
         ))}
       </div>
       <p className="mt-2 m-0 text-size-xs text-text-muted">
-        {resolved.recommendedEngine === "fairy-stockfish"
-          ? "Fairy-Stockfish"
-          : "Stockfish"}{" "}
-        · skill {resolved.skillLevel} · depth {resolved.maxDepth}
+        Fairy-Stockfish · skill {resolved.skillLevel} · {resolved.moveTimeMs} ms
+        search budget
       </p>
     </div>
+  );
+}
+
+function MatchBoard({
+  white,
+  black,
+}: {
+  white?: BotConfig;
+  black?: BotConfig;
+}) {
+  const { info, isLatestMove } = useChessGameContext();
+  const bot = info.turn === "w" ? white : black;
+  return (
+    <ChessGame.Board
+      style={{
+        maxWidth: 480,
+        pointerEvents: bot || !isLatestMove ? "none" : "auto",
+      }}
+    />
   );
 }
 
@@ -240,16 +258,16 @@ function BotShowcase({
 
   return (
     <ChessGame.Root fen={fen}>
-      <StoryContainer className="w-full max-w-story-lg">
+      <StoryContainer className="w-full max-w-story-xl">
         <StoryHeader title={title} subtitle={subtitle} fen={fen} />
         <div className="grid w-full gap-4 lg:grid-cols-[480px_minmax(280px,1fr)] lg:items-start">
           <div className="flex flex-col items-center gap-3">
             <BoardWrapper>
-              <ChessGame.Board style={{ width: 480 }} />
+              <MatchBoard white={resolvedWhiteBot} black={resolvedBlackBot} />
             </BoardWrapper>
             <p className="m-0 text-center text-size-xs leading-relaxed text-text-muted">
               Arrow keys browse history. Bots stop outside the live position and
-              resume when you return to `Latest`.
+              resume when you return to Latest.
             </p>
           </div>
 
@@ -304,15 +322,31 @@ function BotShowcase({
 }
 
 export const HumanVsBot: Story = {
-  render: () => (
+  args: { paused: false, variability: "medium", moveDelay: 400 },
+  parameters: {
+    controls: {
+      disable: false,
+      include: ["paused", "variability", "moveDelay"],
+    },
+  },
+  argTypes: {
+    paused: { control: "boolean" },
+    variability: {
+      control: "select",
+      options: ["none", "low", "medium", "high"],
+    },
+    moveDelay: { control: { type: "range", min: 0, max: 3000, step: 100 } },
+  },
+  render: ({ paused, variability, moveDelay }) => (
     <BotShowcase
-      title="Human vs Fairy-Stockfish bot"
-      subtitle="A logic-only black bot mounted inside ChessGame.Root"
+      title="Play against Fairy-Stockfish"
+      subtitle="Play e4 as White. Watch Black’s status and compare the reply at another level."
       fen={FEN_POSITIONS.starting}
       blackBot={{
         strength: { level: 4 },
-        variability: "medium",
-        moveDelay: { min: 250, max: 600 },
+        paused,
+        variability,
+        moveDelay,
         workerOptions: {
           workerPath: FAIRY_STOCKFISH_WORKER_PATH,
           engineType: "fairy-stockfish",
@@ -320,7 +354,7 @@ export const HumanVsBot: Story = {
       }}
       showLevelSelector
       defaultLevel={4}
-      note="Play as White against the Fairy-Stockfish bot. Make your first move to start the game."
+      note="In Controls, pause the bot before your next move. Unpause to let it reply. The Elo numbers are estimates."
     />
   ),
 };
@@ -329,7 +363,7 @@ export const BotVsBot: Story = {
   render: () => (
     <BotShowcase
       title="Bot vs bot"
-      subtitle="Two independent Fairy-Stockfish workers alternate moves inside the same game root"
+      subtitle="Watch level 4 play White against level 5. Each side runs its own Fairy-Stockfish worker."
       fen={FEN_POSITIONS.starting}
       whiteBot={{
         strength: { level: 4 },
@@ -349,7 +383,7 @@ export const BotVsBot: Story = {
           engineType: "fairy-stockfish",
         },
       }}
-      note="Two Fairy-Stockfish bots play a full game from the starting position. Use Reset to replay."
+      note="Choose Beginning after the first move to pause the match. Latest resumes from the live position."
     />
   ),
 };
@@ -357,8 +391,8 @@ export const BotVsBot: Story = {
 export const PlainStockfish: Story = {
   render: () => (
     <BotShowcase
-      title="Human vs plain Stockfish (exception)"
-      subtitle="Standard Stockfish WASM — skill levels 0–20 only, no negative skill support"
+      title="Play against Stockfish"
+      subtitle="Play White against level 5. Compare Black’s reply in algebraic notation and coordinates."
       fen={FEN_POSITIONS.starting}
       blackBot={{
         strength: { level: 5 },
@@ -369,7 +403,7 @@ export const PlainStockfish: Story = {
           engineType: "stockfish",
         },
       }}
-      note="This is the only story using plain Stockfish. All other stories use Fairy-Stockfish, which supports negative skill levels needed for low-difficulty presets."
+      note="Stockfish supports skill levels 0–20. For negative skill levels, select a Fairy-Stockfish worker."
     />
   ),
 };
@@ -377,14 +411,13 @@ export const PlainStockfish: Story = {
 export const CustomWeakBot: Story = {
   render: () => (
     <BotShowcase
-      title="Human vs ultra-weak custom bot"
-      subtitle="Fairy-Stockfish with custom strength: skillLevel -5, depth 1, 100ms think time"
+      title="Tune a beginner opponent"
+      subtitle="Play as White. Fairy-Stockfish uses skill −20 and a one-millisecond search budget."
       fen={FEN_POSITIONS.starting}
       blackBot={{
         strength: {
           custom: {
             skillLevel: -20,
-            depth: 1,
             moveTimeMs: 1,
           },
         },
@@ -395,35 +428,7 @@ export const CustomWeakBot: Story = {
           engineType: "fairy-stockfish",
         },
       }}
-      note={
-        <>
-          <strong>Custom strength parameters:</strong>
-          <ul className="mt-1 ml-4 list-disc space-y-0.5">
-            <li>
-              <code className="rounded bg-surface px-1">skillLevel: -20</code> —
-              negative skill level for very weak play
-            </li>
-            <li>
-              <code className="rounded bg-surface px-1">depth: 1</code> —
-              minimal search depth
-            </li>
-            <li>
-              <code className="rounded bg-surface px-1">moveTimeMs: 1</code> —
-              very short thinking time
-            </li>
-            <li>
-              <code className="rounded bg-surface px-1">
-                variability: "high"
-              </code>{" "}
-              — high randomness in move selection
-            </li>
-          </ul>
-          <p className="mt-2">
-            This bot makes frequent blunders and is suitable for beginners or
-            children learning chess.
-          </p>
-        </>
-      }
+      note="High variability affects move selection. The extra 300–800 ms delay controls when the bot plays its move."
     />
   ),
 };
@@ -568,7 +573,7 @@ function arenaReducer(state: ArenaState, action: ArenaAction): ArenaState {
 
 const initialArenaState: ArenaState = {
   running: false,
-  looping: true,
+  looping: false,
   queue: [],
   nextQueueIndex: 0,
   slots: [],
@@ -657,7 +662,8 @@ function ArenaMatrix({
   return (
     <div className="w-full overflow-x-auto font-sans">
       <div className="mb-2 text-size-xs font-semibold uppercase tracking-wide text-text-muted">
-        Results Matrix · row = white · col = black · W/D/L · % white winrate
+        Rows show White, columns show Black · Wins / draws / losses · White win
+        rate
       </div>
       <div
         className="grid gap-1"
@@ -715,20 +721,12 @@ const BOARD_SIZE_BY_CONCURRENCY: Record<number, number> = {
   16: 110,
 };
 
-const GRID_COLS_BY_CONCURRENCY: Record<number, number> = {
-  1: 1,
-  2: 2,
-  4: 2,
-  8: 4,
-  16: 4,
-};
-
 function BotArenaStory() {
   const [state, dispatch] = React.useReducer(arenaReducer, initialArenaState);
   const [selectedLevels, setSelectedLevels] = React.useState<Set<BotLevel>>(
     new Set([3, 4, 5, 6] as BotLevel[]),
   );
-  const [looping, setLooping] = React.useState(true);
+  const [looping, setLooping] = React.useState(false);
   const [concurrency, setConcurrency] = React.useState<1 | 2 | 4 | 8 | 16>(1);
 
   const sortedLevels = Array.from(selectedLevels).sort(
@@ -772,7 +770,7 @@ function BotArenaStory() {
     <StoryContainer className="w-full max-w-story-lg">
       <StoryHeader
         title="Bot Arena"
-        subtitle="Round-robin tournament to verify level balance"
+        subtitle="Select at least two levels. Each pair plays both colors. Read wins, draws and losses from White’s side."
       />
 
       {/* Controls */}
@@ -785,6 +783,7 @@ function BotArenaStory() {
             {(Object.keys(BOT_LEVELS).map(Number) as BotLevel[]).map((l) => (
               <button
                 key={l}
+                aria-pressed={selectedLevels.has(l)}
                 onClick={() => toggleLevel(l)}
                 disabled={state.running}
                 className={`flex flex-col items-center rounded px-2.5 py-1.5 text-size-xs font-semibold transition-colors disabled:opacity-50 ${
@@ -810,7 +809,8 @@ function BotArenaStory() {
             {([1, 2, 4, 8, 16] as const).map((n) => (
               <button
                 key={n}
-                onClick={() => !state.running && setConcurrency(n)}
+                aria-pressed={concurrency === n}
+                onClick={() => setConcurrency(n)}
                 disabled={state.running}
                 className={`rounded px-3 py-1.5 text-size-xs font-semibold transition-colors disabled:opacity-50 ${
                   concurrency === n
@@ -876,17 +876,26 @@ function BotArenaStory() {
           <div
             className="grid gap-3 justify-center"
             style={{
-              gridTemplateColumns: `repeat(${GRID_COLS_BY_CONCURRENCY[concurrency] ?? 2}, auto)`,
+              gridTemplateColumns: `repeat(auto-fit, min(100%, ${boardSize}px))`,
             }}
           >
-            {state.slots.map((slot, i) => (
-              <div key={i} className="flex flex-col items-center gap-1">
+            {state.slots.map((slot) => (
+              <div
+                key={slot.id}
+                className="flex min-w-0 flex-col items-center gap-1"
+              >
                 <div className="text-size-xs font-semibold text-text-secondary">
                   Lvl {slot.pair[0]} (W) vs Lvl {slot.pair[1]} (B)
                 </div>
                 <ChessGame.Root key={slot.id} fen={FEN_POSITIONS.starting}>
                   <BoardWrapper>
-                    <ChessGame.Board style={{ width: boardSize }} />
+                    <ChessGame.Board
+                      style={{
+                        pointerEvents: "none",
+                        width: boardSize,
+                        maxWidth: "100%",
+                      }}
+                    />
                   </BoardWrapper>
                   <ArenaWatcher
                     slotId={slot.id}
@@ -934,7 +943,8 @@ function BotArenaStory() {
         !state.running &&
         totalGames === 0 && (
           <p className="py-4 text-center text-size-sm text-text-muted">
-            Select levels and click Start Arena to begin the tournament.
+            Start with one concurrent game. Each game creates two workers.
+            Enable looping to repeat the pairings.
           </p>
         )
       )}

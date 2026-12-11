@@ -1,11 +1,13 @@
 import React from "react";
+
 import {
   ChessGame,
   deepMergeChessboardOptions,
   useChessGameContext,
 } from "@react-chess-tools/react-chess-game";
+
 import { getCustomSquareStyles, stringToMove } from "../../../utils";
-import { useChessPuzzleContext } from "../../..";
+import { useChessPuzzleContext } from "../../../hooks/useChessPuzzleContext";
 import { useChessPuzzleTheme } from "../../../theme/context";
 
 export interface PuzzleBoardProps extends React.ComponentProps<

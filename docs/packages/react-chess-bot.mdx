@@ -1,0 +1,127 @@
+import { Meta } from "@storybook/addon-docs/blocks";
+import { Example, Reference } from "../../src/stories/Guide";
+import Bot from "../../src/stories/examples/Bot";
+import source from "../../src/stories/examples/Bot.tsx?raw";
+
+<Meta title="Packages/react-chess-bot/Overview" />
+
+# ChessBot
+
+Play White against a level 4 opponent. Make a move and watch Black's status change as the engine chooses a reply. Restart to play another opening.
+
+<Example
+  source={source}
+  story="packages-react-chess-bot-chessbot--human-vs-bot"
+>
+  <Bot />
+</Example>
+
+## Installation
+
+```bash
+npm install @react-chess-tools/react-chess-game @react-chess-tools/react-chess-stockfish @react-chess-tools/react-chess-bot
+```
+
+[Set up the worker files](?path=/docs/getting-started-installation--docs) first. ChessBot uses the engine from Stockfish and the position from Game. A separate analysis provider is optional.
+
+## ChessBot.Player
+
+Mount one player per controlled color inside `ChessGame.Root`. It renders no UI. The example blocks pointer input on Black's turn so the human cannot play for the bot. Setting `disabled` on the whole game would block the bot's moves too.
+
+<Reference
+  rows={[
+    [
+      "color",
+      '"w" | "b"',
+      "Required. The bot searches when its side is to move at the live position.",
+    ],
+    [
+      "workerOptions",
+      "WorkerOptions",
+      "Required. Choose a workerPath and a matching engineType.",
+    ],
+    [
+      "strength",
+      "BotStrength",
+      "Defaults to level 4. Choose a preset or a custom search.",
+    ],
+    [
+      "variability",
+      "BotVariability",
+      "Defaults to none. Low, medium and high sample from near-best lines.",
+    ],
+    [
+      "moveDelay",
+      "number | { min, max }",
+      "Additional delay in milliseconds after selection. Defaults to zero.",
+    ],
+    [
+      "paused / autoPlay",
+      "boolean",
+      "Paused defaults to false and autoPlay to true. Use paused to suspend the player.",
+    ],
+  ]}
+/>
+
+## Choose a strength
+
+Levels **1–3** use negative skill levels and require Fairy-Stockfish. Levels **4–8** work with standard Stockfish. Read `BOT_LEVELS[level]` for `skillLevel`, `maxDepth`, `moveTimeMs`, `recommendedEngine` and `approximateElo`. The Elo numbers are estimates.
+
+```tsx
+<ChessBot.Player
+  color="b"
+  workerOptions={{
+    workerPath: "/fairy-stockfish/worker.js",
+    engineType: "fairy-stockfish",
+  }}
+  strength={{ level: 2 }}
+  variability="medium"
+  moveDelay={{ min: 300, max: 800 }}
+/>
+```
+
+For custom play, try `strength={{ custom: { skillLevel: 5, moveTimeMs: 400 } }}`. To search to a fixed depth, use `depth: 8` and omit `moveTimeMs`. A positive time budget takes precedence over depth. The UI delay in `moveDelay` starts after selection and adds to the time the player waits.
+
+Other custom options include `elo` and `limitStrength`. A custom `variability` object takes `multiPV`, `thresholdCp`, `selection` (uniform or weighted) and `temperature` for weighted selection.
+
+[Try standard Stockfish](?path=/story/packages-react-chess-bot-chessbot--plain-stockfish) · [Tune a weaker bot](?path=/story/packages-react-chess-bot-chessbot--custom-weak-bot)
+
+## Observe the player
+
+<Reference
+  rows={[
+    [
+      "onStateChange",
+      "(state: BotStateSnapshot) => void",
+      "Render status, isReady, isThinking, lastMove and error. Status can be initializing, idle, thinking, delaying, paused or error.",
+    ],
+    [
+      "onThinkStart",
+      "(fen, color) => void",
+      "Record the starting position of a search.",
+    ],
+    [
+      "onMoveSelected",
+      "(move: BotMove) => void",
+      "Runs before the optional delay. The position may still change.",
+    ],
+    [
+      "onMove",
+      "(move: BotMove) => void",
+      "Runs after a move is applied. Use this for a move log.",
+    ],
+    [
+      "onError",
+      "(error: Error) => void",
+      "Check worker paths, cross-origin isolation and level compatibility.",
+    ],
+  ]}
+/>
+
+`BotMove` includes `color`, `uci`, `san`, `fenBefore`, `fenAfter`, `depth` and `evaluation`. Reviewing history suspends play until the latest position is restored. For a self-playing game, mount a second player with the opposite color and budget for two workers.
+
+## Troubleshoot a missing reply
+
+Check `error` first. If the player is ready but idle, check `info.turn`, `isLatestMove`, `paused` and `info.isGameOver`. Return to the live position before expecting a reply. To prevent human input on the bot's turn, block pointer input on the board only. Disabling the root also blocks the bot's programmatic move.
+
+[Watch bot vs bot](?path=/story/packages-react-chess-bot-chessbot--bot-vs-bot) · [Run a bot arena](?path=/story/packages-react-chess-bot-chessbot--bot-arena)

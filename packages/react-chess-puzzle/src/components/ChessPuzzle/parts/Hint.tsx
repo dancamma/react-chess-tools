@@ -1,7 +1,9 @@
 import React from "react";
+
 import { Slot } from "@radix-ui/react-slot";
-import { Status } from "../../../utils";
-import { useChessPuzzleContext } from "../../..";
+
+import type { Status } from "../../../utils";
+import { useChessPuzzleContext } from "../../../hooks/useChessPuzzleContext";
 
 export interface HintProps extends Omit<
   React.ButtonHTMLAttributes<HTMLButtonElement>,

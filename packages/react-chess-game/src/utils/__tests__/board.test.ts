@@ -65,8 +65,8 @@ describe("Board Utilities", () => {
 
       expect(styles).toHaveProperty("e3");
       expect(styles).toHaveProperty("e4");
-      expect(styles.e3).toHaveProperty("background");
-      expect(styles.e4).toHaveProperty("background");
+      expect(styles.e3).toHaveProperty("backgroundImage");
+      expect(styles.e4).toHaveProperty("backgroundImage");
     });
 
     it("should highlight destination squares with captures differently", () => {
@@ -80,8 +80,8 @@ describe("Board Utilities", () => {
       const styles = getCustomSquareStyles(game, info, activeSquare);
 
       expect(styles).toHaveProperty("d5");
-      expect(styles.d5.background).toContain("radial-gradient");
-      expect(styles.d5.background).toContain("85%");
+      expect(styles.d5.backgroundImage).toContain("radial-gradient");
+      expect(styles.d5.backgroundImage).toContain("85%");
     });
 
     it("should highlight king in check", () => {
@@ -139,8 +139,8 @@ describe("Board Utilities", () => {
 
       expect(styles).toHaveProperty("a3");
       expect(styles).toHaveProperty("c3");
-      expect(styles.a3.background).toContain("25%");
-      expect(styles.c3.background).toContain("25%");
+      expect(styles.a3.backgroundImage).toContain("25%");
+      expect(styles.c3.backgroundImage).toContain("25%");
     });
 
     describe("with custom theme", () => {
@@ -236,8 +236,8 @@ describe("Board Utilities", () => {
           customTheme,
         );
 
-        expect(styles.e3.background).toContain("rgba(50, 50, 50, 0.2)");
-        expect(styles.e4.background).toContain("rgba(50, 50, 50, 0.2)");
+        expect(styles.e3.backgroundImage).toContain("rgba(50, 50, 50, 0.2)");
+        expect(styles.e4.backgroundImage).toContain("rgba(50, 50, 50, 0.2)");
       });
 
       it("should use custom theme colors for capture indicators", () => {
@@ -255,7 +255,7 @@ describe("Board Utilities", () => {
           customTheme,
         );
 
-        expect(styles.d5.background).toContain("rgba(200, 50, 50, 0.3)");
+        expect(styles.d5.backgroundImage).toContain("rgba(200, 50, 50, 0.3)");
       });
     });
   });

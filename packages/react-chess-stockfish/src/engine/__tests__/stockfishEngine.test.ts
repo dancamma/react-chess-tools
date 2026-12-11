@@ -270,6 +270,19 @@ describe("StockfishEngine", () => {
       expect(engine.getSnapshot().status).toBe("analyzing");
     });
 
+    it("recovers when restoring the same active search after an invalid FEN", () => {
+      const fen = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+      const config = { depth: 22 };
+      engine.startAnalysis(fen, config);
+      engine.startAnalysis("invalid");
+      expect(engine.getSnapshot().error).toBeInstanceOf(InvalidFenError);
+
+      engine.startAnalysis(fen, config);
+
+      expect(engine.getSnapshot().error).toBeNull();
+      expect(engine.getSnapshot().status).toBe("analyzing");
+    });
+
     it("does not emit go before readyok", () => {
       const fen = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 

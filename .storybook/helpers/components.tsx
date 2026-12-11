@@ -1,9 +1,13 @@
 import React from "react";
+
 import {
   ChessGame,
   type ChessGameTheme,
 } from "@react-chess-tools/react-chess-game";
-import { HexColorPicker, HexColorInput } from "react-colorful";
+import { HexAlphaColorPicker, HexColorInput } from "react-colorful";
+
+import { FEN_POSITIONS } from "../recipes/positions";
+import { cn } from "../lib/utils";
 import { Badge } from "../components/ui/badge";
 
 // Re-export Button for direct use in stories
@@ -63,15 +67,13 @@ export const ThemeCard = ({
   fen?: string;
   copyCode?: string;
 }) => {
-  const [copied, setCopied] = React.useState(false);
+  const [label, setLabel] = React.useState("Copy example");
 
   const handleCopy = async () => {
     if (!copyCode) return;
     const success = await copyToClipboard(copyCode);
-    if (success) {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    }
+    setLabel(success ? "Copied!" : "Copy failed");
+    setTimeout(() => setLabel("Copy example"), 2000);
   };
 
   return (
@@ -82,7 +84,7 @@ export const ThemeCard = ({
           {description}
         </CardDescription>
       </CardHeader>
-      <CardContent className="flex flex-col items-center gap-3">
+      <CardContent className="w-full flex flex-col items-center gap-3">
         <BoardWrapper>
           <ChessGame.Root theme={theme} fen={fen}>
             <ChessGame.Board />
@@ -93,7 +95,7 @@ export const ThemeCard = ({
             onClick={handleCopy}
             className="px-2 py-1 text-size-xs rounded bg-accent text-white hover:opacity-90"
           >
-            {copied ? "Copied!" : "Copy Theme"}
+            <span aria-live="polite">{label}</span>
           </button>
         )}
       </CardContent>
@@ -105,6 +107,20 @@ export const ThemeCard = ({
 // Input Components
 // ============================================================================
 
+// Presets store highlights as rgba(), while both input controls expect hex.
+function toHexColor(value: string) {
+  if (value.startsWith("#")) return value;
+  const [red, green, blue, alpha = 1] = (value.match(/[\d.]+/g) ?? []).map(
+    Number,
+  );
+  return (
+    "#" +
+    [red, green, blue, Math.round(alpha * 255)]
+      .map((n) => n.toString(16).padStart(2, "0"))
+      .join("")
+  );
+}
+
 export const ColorInput = ({
   label,
   value,
@@ -114,30 +130,47 @@ export const ColorInput = ({
   value: string;
   onChange: (value: string) => void;
 }) => {
+  const inputId = React.useId();
+  const color = toHexColor(value);
   const [showPicker, setShowPicker] = React.useState(false);
 
   return (
-    <div className="flex items-center gap-2">
-      <label className="text-size-xs text-text-secondary min-w-[100px]">
+    <div
+      className="relative flex items-center gap-2"
+      onKeyDown={(event) => {
+        if (event.key === "Escape") setShowPicker(false);
+      }}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget))
+          setShowPicker(false);
+      }}
+    >
+      <label
+        htmlFor={inputId}
+        className="text-size-xs text-text-secondary min-w-[100px]"
+      >
         {label}
       </label>
       <button
         type="button"
+        aria-label={`Choose ${label}`}
+        aria-expanded={showPicker}
         onClick={() => setShowPicker(!showPicker)}
         className="w-8 h-8 rounded border border-border cursor-pointer shrink-0"
         style={{ backgroundColor: value }}
       />
       {showPicker && (
-        <div className="absolute z-50 mt-1">
-          <HexColorPicker color={value} onChange={onChange} />
+        <div className="absolute top-full right-0 z-50 mt-1">
+          <HexAlphaColorPicker color={color} onChange={onChange} />
         </div>
       )}
       <HexColorInput
-        color={value}
+        color={color}
         onChange={onChange}
         prefixed
         alpha
-        className="flex-1 font-mono text-size-xs px-2 py-1.5 border border-border rounded bg-surface text-text"
+        id={inputId}
+        className="min-w-0 flex-1 font-mono text-size-xs px-2 py-1.5 border border-border rounded bg-surface text-text"
       />
     </div>
   );
@@ -156,7 +189,7 @@ export const StoryHeader = ({
   subtitle: string;
   fen?: string;
 }) => (
-  <div className="text-center">
+  <div className="story-heading">
     <h3 className="text-size-md font-semibold text-text mb-1 tracking-tight">
       {title}
     </h3>
@@ -179,14 +212,19 @@ export const StoryContainer = ({
   className?: string;
 }) => (
   <div
-    className={`flex flex-col items-center gap-4 p-6 font-sans max-w-story-lg mx-auto ${className}`}
+    className={cn(
+      "flex flex-col items-center gap-4 p-6 font-sans max-w-story-lg mx-auto",
+      className,
+    )}
   >
     {children}
   </div>
 );
 
 export const BoardWrapper = ({ children }: { children: React.ReactNode }) => (
-  <div className="rounded-md overflow-hidden shadow-board">{children}</div>
+  <div className="story-board w-full rounded-md overflow-hidden shadow-board">
+    {children}
+  </div>
 );
 
 // ============================================================================
@@ -254,18 +292,12 @@ export const ClockPairContainer = ({
 // FEN Positions
 // ============================================================================
 
-export const FEN_POSITIONS = {
-  starting: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
-  italian: "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3",
-  sicilian: "rnbqkbnr/pp1ppppp/8/2p5/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2",
-  withMove: "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq e6 0 2",
-  scholarMate:
-    "r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4",
-  whiteWinning: "3rkb1r/p2nqppp/5n2/1B2p1B1/4P3/1Q6/PPP2PPP/2KR3R w k - 0 1",
-  blackWinning:
-    "rnbqkbnr/1ppp1ppp/p5Q1/4p3/4P3/8/PPPP1PPP/RNB1KBNR b KQkq - 0 1",
-  mateIn3: "r1b1kb1r/pppp1ppp/5q2/4n3/3KP3/2N3PN/PPP4P/R1BQ1B1R b kq - 0 1",
-} as const;
+export {
+  FEN_POSITIONS,
+  PUZZLES,
+  STOCKFISH_WORKER_PATH,
+  FAIRY_STOCKFISH_WORKER_PATH,
+} from "../recipes/positions";
 
 // Position with a move played (for showing lastMove highlight)
 export const POSITION_WITH_MOVE = FEN_POSITIONS.withMove;
@@ -274,7 +306,6 @@ export const POSITION_WITH_MOVE = FEN_POSITIONS.withMove;
 // Utility Functions
 // ============================================================================
 
-// Shared clipboard utility with fallback for non-HTTPS contexts
 export const copyToClipboard = async (text: string): Promise<boolean> => {
   try {
     await navigator.clipboard.writeText(text);
@@ -283,7 +314,3 @@ export const copyToClipboard = async (text: string): Promise<boolean> => {
     return false;
   }
 };
-
-// Stockfish worker paths (centralized for maintainability)
-export const STOCKFISH_WORKER_PATH = "/stockfish/stockfish.js";
-export const FAIRY_STOCKFISH_WORKER_PATH = "/fairy-stockfish/worker.js";

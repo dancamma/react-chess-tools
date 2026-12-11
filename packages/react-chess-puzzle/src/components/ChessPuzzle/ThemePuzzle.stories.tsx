@@ -1,9 +1,17 @@
-import type { Meta } from "@storybook/react-vite";
 import React, { useState } from "react";
+
+import type { Meta } from "@storybook/react-vite";
+
+import { useChessPuzzleContext } from "../../hooks/useChessPuzzleContext";
 import { ChessPuzzle } from "./index";
 import { defaultPuzzleTheme } from "../../theme/defaults";
 import type { ChessPuzzleTheme } from "../../theme/types";
-import { ColorInput, copyToClipboard } from "@story-helpers";
+import {
+  PUZZLES,
+  puzzleThemeCode,
+  ColorInput,
+  copyToClipboard,
+} from "@story-helpers";
 
 const meta: Meta<typeof ChessPuzzle.Root> = {
   title: "Packages/react-chess-puzzle/Theming/Playground",
@@ -11,7 +19,7 @@ const meta: Meta<typeof ChessPuzzle.Root> = {
   tags: ["theme", "puzzle"],
   decorators: [
     (Story) => (
-      <div className="max-w-story-xl">
+      <div className="max-w-story-xl mx-auto">
         <Story />
       </div>
     ),
@@ -20,11 +28,44 @@ const meta: Meta<typeof ChessPuzzle.Root> = {
 
 export default meta;
 
-const samplePuzzle = {
-  fen: "4kb1r/p2r1ppp/4qn2/1B2p1B1/4P3/1Q6/PPP2PPP/2KR4 w k - 0 1",
-  moves: ["Bxd7+", "Nxd7", "Qb8+", "Nxb8", "Rd8#"],
-  makeFirstMove: false,
-};
+const samplePuzzle = PUZZLES.sacrifice;
+
+function FeedbackControls({ gold = false }: { gold?: boolean }) {
+  const { status, hint, isPlayerTurn } = useChessPuzzleContext();
+  const buttonClass =
+    "py-1.5 px-3 text-size-sm border border-border rounded-sm bg-surface disabled:opacity-60";
+  return (
+    <>
+      <div className="mt-2 flex gap-2">
+        <ChessPuzzle.Hint
+          className={buttonClass}
+          disabled={hint === "move" || !isPlayerTurn}
+        >
+          {gold ? "Show Gold Hint" : "Hint"}
+        </ChessPuzzle.Hint>
+        <ChessPuzzle.Reset
+          showOn={["not-started", "in-progress", "solved", "failed"]}
+          className={buttonClass}
+        >
+          Reset
+        </ChessPuzzle.Reset>
+      </div>
+      <p className="text-sm mt-2" role="status">
+        {status === "failed"
+          ? "Incorrect move"
+          : status === "solved"
+            ? "Solved"
+            : hint === "piece"
+              ? "Piece highlighted"
+              : hint === "move"
+                ? "Move highlighted"
+                : status === "in-progress"
+                  ? "Correct move"
+                  : "Find White’s move"}
+      </p>
+    </>
+  );
+}
 
 export const PuzzlePlayground = () => {
   const [theme, setTheme] = useState<ChessPuzzleTheme>(defaultPuzzleTheme);
@@ -44,9 +85,7 @@ export const PuzzlePlayground = () => {
     }));
   };
 
-  const themeCode = `const myPuzzleTheme: PartialChessPuzzleTheme = {
-  puzzle: ${JSON.stringify(theme.puzzle, null, 4)}
-};`;
+  const themeCode = puzzleThemeCode(theme.puzzle);
 
   const handleCopy = async () => {
     const success = await copyToClipboard(themeCode);
@@ -63,29 +102,19 @@ export const PuzzlePlayground = () => {
   return (
     <div className="flex flex-col gap-6 font-sans">
       {/* Top row: Preview + Controls */}
-      <div className="flex gap-6 items-start">
+      <div className="theme-editor">
         {/* Preview */}
         <div className="flex flex-col gap-2">
           <h3 className="text-size-sm font-semibold text-text">Preview</h3>
           <div className="max-w-story-lg">
             <ChessPuzzle.Root puzzle={samplePuzzle} theme={theme}>
               <ChessPuzzle.Board />
-              <div className="mt-2 flex gap-2">
-                <ChessPuzzle.Hint asChild>
-                  <button className="py-1 px-3 text-size-xs border border-border rounded bg-surface hover:bg-surface-alt">
-                    Hint
-                  </button>
-                </ChessPuzzle.Hint>
-                <ChessPuzzle.Reset asChild>
-                  <button className="py-1 px-3 text-size-xs border border-border rounded bg-surface hover:bg-surface-alt">
-                    Reset
-                  </button>
-                </ChessPuzzle.Reset>
-              </div>
+              <FeedbackControls />
             </ChessPuzzle.Root>
           </div>
           <p className="text-size-xs text-text-muted">
-            Solution: Bxd7+, Nxd7, Qb8+, Nxb8, Rd8#
+            White to move. Play Bxd7+, Qb8+ and Rd8# after the automatic
+            replies.
           </p>
         </div>
 
@@ -116,11 +145,11 @@ export const PuzzlePlayground = () => {
           </div>
 
           <div className="p-3 bg-surface-alt rounded border border-border text-size-xs text-text-muted">
-            <p className="font-semibold text-text mb-2">How to test:</p>
+            <p className="font-semibold text-text mb-2">Try each state</p>
             <ul className="pl-4 space-y-1">
-              <li>Click "Hint" to see the hint color</li>
-              <li>Make a correct move to see success color</li>
-              <li>Make a wrong move to see failure color</li>
+              <li>Press Hint twice to reveal both squares.</li>
+              <li>Play Bxd7+ to see success.</li>
+              <li>Reset and play a3 to see failure.</li>
             </ul>
           </div>
         </div>
@@ -175,25 +204,18 @@ export const PuzzleThemeExamples = () => {
 
   return (
     <div className="font-sans">
-      <h2 className="mb-6">Puzzle Theme Examples</h2>
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(300px,1fr))] gap-6">
+      <h2>Compare feedback colors</h2>
+      <p className="mb-6 text-sm">
+        Ask for a hint on each board. Compare Bxd7+ with a3, then reset to
+        repeat.
+      </p>
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,300px),1fr))] gap-6">
         {Object.entries(customThemes).map(([name, theme]) => (
           <div key={name}>
             <h4 className="mb-2 capitalize">{name}</h4>
             <ChessPuzzle.Root puzzle={samplePuzzle} theme={theme}>
               <ChessPuzzle.Board />
-              <div className="mt-2 flex gap-2">
-                <ChessPuzzle.Hint asChild>
-                  <button className="py-1 px-2 text-size-xs border border-border rounded-sm bg-surface">
-                    Hint
-                  </button>
-                </ChessPuzzle.Hint>
-                <ChessPuzzle.Reset asChild>
-                  <button className="py-1 px-2 text-size-xs border border-border rounded-sm bg-surface">
-                    Reset
-                  </button>
-                </ChessPuzzle.Reset>
-              </div>
+              <FeedbackControls />
             </ChessPuzzle.Root>
           </div>
         ))}
@@ -214,31 +236,13 @@ export const PartialPuzzleTheme = () => {
     <div className="max-w-story-lg font-sans">
       <h3>Partial Puzzle Theme</h3>
       <p className="text-size-sm text-text-muted mb-4 m-0">
-        Only override the hint color to gold. Success and failure use defaults.
+        Press Show Gold Hint twice. Only the hint color changes. Correct and
+        incorrect moves keep their default highlights.
       </p>
       <ChessPuzzle.Root puzzle={samplePuzzle} theme={partialTheme}>
         <ChessPuzzle.Board />
-        <div className="mt-2 flex gap-2">
-          <ChessPuzzle.Hint asChild>
-            <button className="py-1.5 px-3 text-size-sm border border-border rounded-sm bg-surface">
-              Show Gold Hint
-            </button>
-          </ChessPuzzle.Hint>
-          <ChessPuzzle.Reset asChild>
-            <button className="py-1.5 px-3 text-size-sm border border-border rounded-sm bg-surface">
-              Reset
-            </button>
-          </ChessPuzzle.Reset>
-        </div>
+        <FeedbackControls gold />
       </ChessPuzzle.Root>
-      <details className="mt-4">
-        <summary className="cursor-pointer text-size-sm">
-          View theme code
-        </summary>
-        <pre className="text-size-xs bg-surface-alt p-3 overflow-auto border border-border rounded-sm">
-          {JSON.stringify(partialTheme, null, 2)}
-        </pre>
-      </details>
     </div>
   );
 };

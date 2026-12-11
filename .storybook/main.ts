@@ -15,7 +15,6 @@ const config: StorybookConfig = {
     // Theming
     "../src/stories/theming/**/*.stories.@(js|jsx|ts|tsx)",
     // Package Stories
-    "../packages/**/*.mdx",
     "../packages/**/*.stories.@(js|jsx|ts|tsx)",
   ],
 
@@ -32,10 +31,11 @@ const config: StorybookConfig = {
     crossOriginIsolated: true,
   },
 
-  docs: {},
-
   typescript: {
     reactDocgen: "react-docgen-typescript",
+    reactDocgenTypescriptOptions: {
+      exclude: ["**/*.stories.tsx", "**/.storybook/**"],
+    },
   },
 
   viteFinal: async (config) => {

@@ -1,5 +1,6 @@
 import type { Meta } from "@storybook/react-vite";
 import React from "react";
+import { presets } from "../../utils/presets";
 import { ChessClock } from "./index";
 import { useChessClockContext } from "../../hooks/useChessClockContext";
 import {
@@ -16,10 +17,6 @@ const meta = {
   title: "Packages/react-chess-clock/ChessClock",
   component: ChessClock.Root,
   tags: ["components", "clock", "timer"],
-  argTypes: {},
-  parameters: {
-    layout: "centered",
-  },
 } satisfies Meta<typeof ChessClock.Root>;
 
 export default meta;
@@ -28,25 +25,35 @@ const ClockPair = ({
   format,
 }: {
   format?: "auto" | "mm:ss" | "ss.d" | "hh:mm:ss";
-}) => (
-  <ClockPairContainer>
-    <ClockDisplayWrapper label="White">
-      <ClockDisplay variant="white">
-        <ChessClock.Display color="white" format={format} />
-      </ClockDisplay>
-    </ClockDisplayWrapper>
-    <ClockDisplayWrapper label="Black">
-      <ClockDisplay variant="black">
-        <ChessClock.Display color="black" format={format} />
-      </ClockDisplay>
-    </ClockDisplayWrapper>
-  </ClockPairContainer>
-);
+}) => {
+  const { activePlayer, status } = useChessClockContext();
+  return (
+    <>
+      <ClockPairContainer>
+        <ClockDisplayWrapper label="White">
+          <ClockDisplay variant="white">
+            <ChessClock.Display color="white" format={format} />
+          </ClockDisplay>
+        </ClockDisplayWrapper>
+        <ClockDisplayWrapper label="Black">
+          <ClockDisplay variant="black">
+            <ChessClock.Display color="black" format={format} />
+          </ClockDisplay>
+        </ClockDisplayWrapper>
+      </ClockPairContainer>
+      <span role="status" className="text-sm capitalize">
+        {status}
+        {activePlayer && " · " + activePlayer}
+      </span>
+    </>
+  );
+};
 
 const PlayPauseBtn = () => {
   return (
     <ChessClock.PlayPause
       asChild
+      delayedContent="Waiting"
       startContent="Start"
       pauseContent="Pause"
       resumeContent="Resume"
@@ -77,15 +84,19 @@ const Controls = ({ children }: { children?: React.ReactNode }) => (
   </div>
 );
 
-export const Default = () => (
-  <ChessClock.Root timeControl={{ time: "5+3" }}>
+export const Default = ({
+  timeControl,
+}: React.ComponentProps<typeof ChessClock.Root>) => (
+  <ChessClock.Root timeControl={timeControl}>
     <StoryContainer>
       <StoryHeader
-        title="Blitz · 5+3"
-        subtitle="5 minutes with 3-second Fischer increment (delayed start)"
+        title="Run a two-player clock"
+        subtitle="Try the default 5+3, then edit timeControl in Controls. Changing the time resets both balances."
       />
       <ClockPair />
-      <InfoBox>Clock starts after Black&apos;s first move</InfoBox>
+      {(timeControl.clockStart ?? "delayed") === "delayed" && (
+        <InfoBox>Press Switch twice to start counting down</InfoBox>
+      )}
       <Controls>
         <ResetBtn />
       </Controls>
@@ -93,16 +104,21 @@ export const Default = () => (
   </ChessClock.Root>
 );
 
+Default.args = { timeControl: { time: "5+3", clockStart: "delayed" } };
+Default.parameters = { controls: { disable: false, include: ["timeControl"] } };
+
 export const TimingMethods = () => {
   const [method, setMethod] = React.useState<"fischer" | "delay" | "bronstein">(
     "fischer",
   );
 
   const descriptions: Record<string, string> = {
-    fischer: "Adds increment to your clock after each move.",
-    delay: "Countdown waits for the delay period before decrementing.",
+    fischer:
+      "Fischer adds all three seconds at the switch, even on a one-second turn.",
+    delay:
+      "Simple delay holds the display for three seconds before it counts down.",
     bronstein:
-      "Adds back actual time used (up to delay amount) after each move.",
+      "Bronstein counts down immediately. Switch to refund up to three seconds spent on that turn.",
   };
 
   return (
@@ -115,12 +131,13 @@ export const TimingMethods = () => {
           delay: method !== "fischer" ? 3 : 0,
         },
         timingMethod: method,
+        clockStart: "manual",
       }}
     >
       <StoryContainer>
         <StoryHeader
-          title="Timing Methods"
-          subtitle="Compare Fischer, Delay, and Bronstein"
+          title="Compare three-second bonuses"
+          subtitle="Select a method, press Start and switch after one second. Repeat with a five-second turn."
         />
         <div className="flex gap-2 flex-wrap justify-center">
           {(["fischer", "delay", "bronstein"] as const).map((m) => (
@@ -155,18 +172,18 @@ export const ClockStartModes = () => {
 
   const descriptions: Record<string, string> = {
     delayed:
-      "Clock starts after Black's first move (Lichess-style). White moves → Black moves → Clock starts.",
+      "Press Switch twice. The first turn for each side is free, then White starts counting down.",
     immediate:
-      "White's clock starts counting down immediately on first switch (Chess.com-style).",
-    manual: "Clock stays idle until you press Start.",
+      "White starts counting down on mount. Switch hands the clock to Black.",
+    manual: "Start begins White’s turn. Switch is disabled until then.",
   };
 
   return (
     <ChessClock.Root key={mode} timeControl={{ time: "5+3", clockStart: mode }}>
       <StoryContainer>
         <StoryHeader
-          title="Clock Start Modes"
-          subtitle="Controls when the clock begins counting down"
+          title="Choose when play begins"
+          subtitle="Change modes to reset both clocks. Watch which button becomes available first."
         />
         <div className="flex gap-2 flex-wrap justify-center">
           {(["delayed", "immediate", "manual"] as const).map((m) => (
@@ -195,9 +212,19 @@ export const ClockStartModes = () => {
 };
 
 export const TimeOdds = () => (
-  <ChessClock.Root timeControl={{ time: "5", whiteTime: 300, blackTime: 180 }}>
+  <ChessClock.Root
+    timeControl={{
+      time: "5",
+      whiteTime: 300,
+      blackTime: 180,
+      clockStart: "manual",
+    }}
+  >
     <StoryContainer>
-      <StoryHeader title="Time Odds" subtitle="White 5 min vs Black 3 min" />
+      <StoryHeader
+        title="Give Black three minutes"
+        subtitle="Press Start, then Switch. Only Black’s balance starts below the five-minute base."
+      />
       <ClockPair />
       <Controls>
         <ResetBtn />
@@ -209,14 +236,14 @@ export const TimeOdds = () => (
 export const DisplayFormats = () => (
   <ChessClock.Root
     timeControl={{
-      time: { baseTime: 20, increment: 0 },
+      time: { baseTime: 23, increment: 0 },
       clockStart: "immediate",
     }}
   >
     <StoryContainer>
       <StoryHeader
-        title="Display Formats"
-        subtitle="All built-in formats + custom formatTime (20s base to show auto decimals)"
+        title="Format a single countdown"
+        subtitle="Watch auto switch to tenths below 20 seconds. Pause to compare the same instant across all five rows."
       />
       <div className="flex flex-col gap-1.5 w-full">
         <div className="flex justify-between items-center p-1.5 px-2.5 bg-bg rounded">
@@ -253,7 +280,7 @@ export const DisplayFormats = () => (
         </div>
         <div className="flex justify-between items-center p-1.5 px-2.5 bg-bg rounded">
           <span className="text-xs font-medium text-text-secondary font-mono">
-            Custom fn
+            formatTime
           </span>
           <ClockDisplay variant="white" size="sm">
             <ChessClock.Display
@@ -263,45 +290,53 @@ export const DisplayFormats = () => (
           </ClockDisplay>
         </div>
       </div>
-      <Controls>
+      <div className="flex gap-2">
+        <PlayPauseBtn />
         <ResetBtn />
-      </Controls>
+      </div>
     </StoryContainer>
   </ChessClock.Root>
 );
 
 export const Callbacks = () => {
   const [logs, setLogs] = React.useState<string[]>([]);
-  const addLog = (msg: string) => setLogs((prev) => [...prev.slice(-4), msg]);
-
+  const [sample, setSample] = React.useState("");
+  const record = (event: string) =>
+    setLogs((prev) => [...prev.slice(-4), event]);
   return (
     <ChessClock.Root
       timeControl={{
-        time: "1+5",
-        clockStart: "immediate",
-        onTimeout: (loser) => addLog(`Timeout! ${loser} loses on time`),
-        onSwitch: (active) => addLog(`Switch: ${active} is now active`),
-        onTimeUpdate: (times) =>
-          addLog(`Time: W=${times.white}ms B=${times.black}ms`),
+        time: { baseTime: 10 },
+        clockStart: "manual",
+        onTimeout: (color) =>
+          record("onTimeout · " + color + " ran out of time"),
+        onSwitch: (color) => record("onSwitch · " + color + " is active"),
+        onTimeUpdate: ({ white, black }) =>
+          setSample("White " + white + " ms · Black " + black + " ms"),
       }}
     >
       <StoryContainer>
         <StoryHeader
-          title="Callbacks · 1+5"
-          subtitle="onTimeout, onSwitch, onTimeUpdate event logging"
+          title="Observe clock callbacks"
+          subtitle="Start a ten-second clock, switch sides, then let one player run out of time."
         />
         <ClockPair format="ss.d" />
         <Controls>
           <ResetBtn />
         </Controls>
-        <div className="w-full p-2.5 px-3 bg-bg border border-border rounded-sm text-size-xs font-mono max-h-[90px] overflow-auto text-text-secondary">
-          {logs.length === 0 ? (
-            <span className="text-text-muted italic">
-              Events will appear here...
-            </span>
-          ) : (
-            logs.map((log, i) => <div key={i}>{log}</div>)
-          )}
+        <div className="w-full rounded-md bg-bg p-3 text-size-sm">
+          <p>Latest onTimeUpdate</p>
+          <p className="font-mono text-size-xs">
+            {sample || "Waiting for a tick"}
+          </p>
+          <p className="mt-3">Last five changes</p>
+          <ol role="log" className="font-mono text-size-xs">
+            {logs.length ? (
+              logs.map((log, i) => <li key={i}>{log}</li>)
+            ) : (
+              <li>Waiting for Start</li>
+            )}
+          </ol>
         </div>
       </StoryContainer>
     </ChessClock.Root>
@@ -312,8 +347,8 @@ export const DynamicReset = () => (
   <ChessClock.Root timeControl={{ time: "5+3" }}>
     <StoryContainer>
       <StoryHeader
-        title="Dynamic Reset"
-        subtitle="Reset with a different time control using the timeControl prop"
+        title="Change the time control"
+        subtitle="Choose a preset to reset both clocks. Switch twice to start. Reset restores the original 5+3."
       />
       <ClockPair />
       <Controls />
@@ -367,96 +402,92 @@ function PeriodInfo() {
   );
 }
 
-export const MultiPeriod = () => (
-  <ChessClock.Root
-    timeControl={{
-      time: [
-        { baseTime: 5400, increment: 30, moves: 40 },
-        { baseTime: 1800, increment: 30, moves: 20 },
-        { baseTime: 900, increment: 30 },
-      ],
-      clockStart: "manual",
-    }}
-  >
-    <StoryContainer>
-      <StoryHeader
-        title="FIDE Classical"
-        subtitle="90min/40 + 30min/20 + 15min SD"
-      />
-      <ClockPair />
-      <PeriodInfo />
-      <InfoBox>Each player advances independently through 3 periods</InfoBox>
-      <Controls>
-        <ResetBtn />
-      </Controls>
-    </StoryContainer>
-  </ChessClock.Root>
-);
-
-function ServerTimeSyncHelper({
-  serverTimes,
-}: {
-  serverTimes: { white: number; black: number };
-}) {
-  const { methods } = useChessClockContext();
-  const prevTimes = React.useRef(serverTimes);
-
-  React.useEffect(() => {
-    if (serverTimes.white !== prevTimes.current.white) {
-      methods.setTime("white", serverTimes.white);
-    }
-    if (serverTimes.black !== prevTimes.current.black) {
-      methods.setTime("black", serverTimes.black);
-    }
-    prevTimes.current = serverTimes;
-  }, [serverTimes, methods]);
-
-  return null;
-}
-
-export const ServerSync = () => {
-  const [serverTimes, setServerTimes] = React.useState({
-    white: 300000,
-    black: 300000,
-  });
-
-  React.useEffect(() => {
-    const interval = setInterval(() => {
-      setServerTimes((prev) => ({
-        white: Math.max(0, prev.white - 1000),
-        black: Math.max(0, prev.black - 2000),
-      }));
-    }, 500);
-    return () => clearInterval(interval);
-  }, []);
-
+export const MultiPeriod = () => {
+  const [full, setFull] = React.useState(false);
   return (
     <ChessClock.Root
       timeControl={{
-        time: "5+0",
-        onTimeout: (loser) => console.log(`${loser} timed out`),
+        time: full
+          ? [...presets.fideClassical]
+          : [
+              { baseTime: 60, moves: 2 },
+              { baseTime: 30, moves: 2 },
+              { baseTime: 15 },
+            ],
+        clockStart: "manual",
       }}
     >
-      <ServerTimeSyncHelper serverTimes={serverTimes} />
       <StoryContainer>
         <StoryHeader
-          title="Server Sync"
-          subtitle="Times synced from server via setTime()"
+          title="Advance each player independently"
+          subtitle={
+            full
+              ? "40 moves in 90 minutes, then 20 in 30, then 15 more minutes. Each move adds 30 seconds."
+              : "Press Start and switch three times. White earns another 30 seconds before Black reaches the same milestone."
+          }
         />
-        <ClockPair format="mm:ss" />
+        <label className="flex gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={full}
+            onChange={(event) => setFull(event.target.checked)}
+          />
+          Use the full classical preset
+        </label>
+        <ClockPair />
+        <PeriodInfo />
         <Controls>
           <ResetBtn />
         </Controls>
-        <div className="p-2.5 px-3.5 bg-warn-bg border border-warn-border rounded-sm text-xs text-warn text-center leading-relaxed">
-          <span className="font-mono text-size-xs">
-            Server: W={Math.ceil(serverTimes.white / 1000)}s B=
-            {Math.ceil(serverTimes.black / 1000)}s
-          </span>
-        </div>
       </StoryContainer>
     </ChessClock.Root>
   );
 };
+
+function ServerSnapshot() {
+  const { methods, status } = useChessClockContext();
+  const [applied, setApplied] = React.useState(false);
+  return (
+    <>
+      <InfoBox>
+        Simulated snapshot · White 245,000 ms · Black 176,000 ms
+      </InfoBox>
+      <Button
+        disabled={status === "finished"}
+        onClick={() => {
+          methods.setTime("white", 245000);
+          methods.setTime("black", 176000);
+          setApplied(true);
+        }}
+      >
+        Apply snapshot
+      </Button>
+      <p className="text-sm" role="status">
+        {applied
+          ? "Snapshot applied. The active side stays the same."
+          : "No snapshot applied yet."}
+      </p>
+      <Controls>
+        <ChessClock.Reset asChild onClick={() => setApplied(false)}>
+          <Button variant="outline">Reset</Button>
+        </ChessClock.Reset>
+      </Controls>
+    </>
+  );
+}
+
+export const ServerSync = () => (
+  <ChessClock.Root timeControl={{ time: "5", clockStart: "manual" }}>
+    <StoryContainer>
+      <StoryHeader
+        title="Apply a server correction"
+        subtitle="Start, switch to Black and pause. Apply the snapshot, then resume to see which balance changes."
+      />
+      <ClockPair format="mm:ss" />
+      <ServerSnapshot />
+    </StoryContainer>
+  </ChessClock.Root>
+);
 
 function AsChildStatus() {
   const { status } = useChessClockContext();
@@ -472,8 +503,8 @@ export const AsChild = () => {
     <ChessClock.Root timeControl={{ time: "5+3", clockStart: "manual" }}>
       <StoryContainer>
         <StoryHeader
-          title="asChild Pattern"
-          subtitle="All controls rendered as custom elements via asChild"
+          title="Use your own buttons"
+          subtitle="Press Start, Pause and Resume. The same custom button receives a new label as the clock changes."
         />
         <ClockPair />
         <div className="flex gap-2 justify-center flex-wrap">
@@ -484,7 +515,7 @@ export const AsChild = () => {
             resumeContent="Resume"
             finishedContent="Game Over"
           >
-            <Button variant="default">placeholder</Button>
+            <Button variant="default" />
           </ChessClock.PlayPause>
 
           <ChessClock.Switch asChild>
@@ -497,9 +528,8 @@ export const AsChild = () => {
         </div>
         <AsChildStatus />
         <InfoBox>
-          All 3 buttons use asChild with custom elements.
-          <br />
-          Disabled state propagates automatically (try when idle or finished).
+          Inspect the buttons before starting. Switch and Reset inherit the
+          disabled state through asChild.
         </InfoBox>
       </StoryContainer>
     </ChessClock.Root>

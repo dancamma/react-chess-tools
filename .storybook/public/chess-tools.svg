@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="175" height="32" viewBox="0 0 175 32">
+  <rect width="32" height="32" rx="8" fill="#144c3f"/>
+  <path fill="#fff9df" d="M7 25h18v2H7zm2-2c0-6 7-6 8-12l-7 6-4-3 6-8V3l5 2c6 1 7 9 6 18Z"/>
+  <circle cx="13" cy="9" r="1" fill="#144c3f"/>
+  <text x="40" y="21" font-family="Arial,sans-serif" font-size="16" letter-spacing="-.45" font-weight="700" fill="#163b31">React Chess Tools</text>
+</svg>

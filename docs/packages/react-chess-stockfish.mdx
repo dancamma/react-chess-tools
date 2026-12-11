@@ -1,453 +1,183 @@
-import { Meta, Canvas } from "@storybook/addon-docs/blocks";
-import * as ChessStockfishStories from "../../packages/react-chess-stockfish/src/components/ChessStockfish/ChessStockfish.stories";
-import * as EvaluationBarStories from "../../packages/react-chess-stockfish/src/components/ChessStockfish/EvaluationBar.stories";
-import * as EngineLinesStories from "../../packages/react-chess-stockfish/src/components/ChessStockfish/EngineLines.stories";
+import { Meta } from "@storybook/addon-docs/blocks";
+import { Example, Reference } from "../../src/stories/Guide";
+import Analysis from "../../src/stories/examples/Analysis";
+import source from "../../src/stories/examples/Analysis.tsx?raw";
 
 <Meta title="Packages/react-chess-stockfish/Overview" />
 
-# react-chess-stockfish
+# ChessStockfish
 
-Stockfish chess engine integration with evaluation bar and principal variation lines.
+Make a move and watch the engine compare two continuations. Focus the board and press Left to analyze the previous position. Each search stops at depth 12.
 
-## When to Use
-
-Use `react-chess-stockfish` when you need:
-
-- Real-time position evaluation
-- Engine analysis lines (PV)
-- Evaluation bar visualization
-- Building chess analysis tools
-- Computer opponent features
+<Example
+  source={source}
+  story="packages-react-chess-stockfish-chessstockfish--full-layout"
+>
+  <Analysis />
+</Example>
 
 ## Installation
 
 ```bash
-npm install @react-chess-tools/react-chess-stockfish
+npm install @react-chess-tools/react-chess-game @react-chess-tools/react-chess-stockfish
 ```
 
-## Stockfish Setup
+This example includes Game for the interactive board. Stockfish can analyze a fixed FEN on its own. [Serve the worker and WASM files](?path=/docs/getting-started-installation--docs) before running the example in your app.
 
-The engine runs in a WebWorker. Download the required files and place them in your public directory:
+## ChessStockfish.Root
 
-```
-public/
-├── stockfish.js      // Worker script
-└── stockfish.wasm    // WebAssembly binary
-```
+<Reference
+  rows={[
+    [
+      "fen",
+      "string",
+      "Required. A new FEN starts a new search. Supply currentFen from Game to follow history.",
+    ],
+    [
+      "workerOptions",
+      "WorkerOptions",
+      "Required. Supply workerPath and optionally engineType, throttleMs, timeout in milliseconds and onError.",
+    ],
+    [
+      "config",
+      "StockfishConfig",
+      "Set search limits and engine options. Hoist stable configuration outside render.",
+    ],
+    [
+      "onEvaluationChange",
+      "(score: Evaluation | null) => void",
+      "Receive centipawn or mate values as the search progresses.",
+    ],
+    ["onDepthChange", "(depth: number) => void", "Report search depth."],
+    [
+      "onError",
+      "(error: Error) => void",
+      "Handle engine failures. InvalidFenError can be cleared by supplying a valid position.",
+    ],
+  ]}
+/>
 
-Download from [stockfish.js releases](https://github.com/nmrugg/stockfish.js/releases).
+A root creates a worker on mount and destroys it on unmount. Changing `fen` or search settings starts a new analysis on that worker. To change the worker build, remount the root with a different React `key`. Keep worker creation separate from position changes so each move can reuse the engine.
 
-## Quick Start
+[Practice stopping and restarting a search](?path=/story/packages-react-chess-stockfish-chessstockfish--status-indicator). Use **Try invalid FEN** to see a recoverable input error, then **Restore position** to resume analysis.
+
+### Search settings
+
+- `depth` limits search depth. A positive `moveTimeMs` takes precedence over depth. Omitting both limits requests an infinite search. Use a finite search for a board that stays open.
+- `multiPV` requests several principal variations, the engine's candidate lines. More lines cost more computation. `maxLines` on the view only limits rendering.
+- `threads` and `hash` control engine resources. Match thread count to your worker build. `moveOverhead` and `ponder` are additional engine settings.
+- `skillLevel` supports 0–20 for Stockfish and −20–20 for Fairy-Stockfish. Use `limitStrength` with `elo` for engines that implement strength limiting.
+
+## EvaluationBar and EngineLines
+
+The components expose markup and data attributes. Give the bar dimensions, a background and a positioned fill. The component sets the fill's scale and origin.
 
 ```tsx
-import { ChessStockfish } from "@react-chess-tools/react-chess-stockfish";
-import { ChessGame } from "@react-chess-tools/react-chess-game";
+<ChessStockfish.Root
+  fen="rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
+  workerOptions={{ workerPath: "/stockfish/stockfish.js" }}
+  config={{ depth: 14, multiPV: 3 }}
+>
+  <ChessStockfish.EvaluationBar className="score" orientation="horizontal" />
+  <ChessStockfish.EngineLines
+    maxLines={3}
+    onLineClick={(rank, line) => console.log(rank, line.moves)}
+  />
+</ChessStockfish.Root>
+```
 
-function App() {
-  return (
-    <ChessStockfish.Root
-      fen="rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
-      workerOptions={{ workerPath: "/stockfish.js" }}
-      config={{ multiPV: 3 }}
-    >
-      <ChessStockfish.EvaluationBar showEvaluation />
-      <ChessGame.Root>
-        <ChessGame.Board />
-      </ChessGame.Root>
-      <ChessStockfish.EngineLines maxLines={3} />
-    </ChessStockfish.Root>
-  );
+```css
+.score {
+  position: relative;
+  height: 16px;
+  background: #193d35;
+}
+.score [data-stockfish-fill] {
+  position: absolute;
+  inset: 0;
+  background: #edcc81;
+}
+[data-pv-rank] {
+  display: flex;
+  gap: 1rem;
+}
+[data-eval-text] {
+  font-weight: bold;
 }
 ```
 
-## Components
+`orientation` defaults to `vertical`. Set `perspective="b"` to reverse the fill direction while keeping White-positive scores. `showEvaluation` adds a label under `[data-stockfish-eval-text]`. Style it separately from the fill.
 
-### ChessStockfish.Root
+Lines expose `data-pv-rank`, `data-depth`, `data-eval` and `data-uci-moves`. With `onLineClick`, Enter and Space activate a focused line. Both components support `asChild`.
 
-The context provider that manages engine state.
+[Rotate the bar](?path=/story/packages-react-chess-stockfish-evaluationbar--perspective) · [Select a line](?path=/story/packages-react-chess-stockfish-enginelines--clickable) · [Compare multiple lines](?path=/story/packages-react-chess-stockfish-enginelines--multi-pv)
 
-<table>
-  <thead>
-    <tr>
-      <th>Prop</th>
-      <th>Type</th>
-      <th>Default</th>
-      <th>Description</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td>
-        <code>fen</code>
-      </td>
-      <td>
-        <code>string</code>
-      </td>
-      <td>required</td>
-      <td>Position to analyze</td>
-    </tr>
-    <tr>
-      <td>
-        <code>config</code>
-      </td>
-      <td>
-        <code>StockfishConfig</code>
-      </td>
-      <td>
-        <code>{"{}"}</code>
-      </td>
-      <td>Engine config (multiPV, depth, skillLevel)</td>
-    </tr>
-    <tr>
-      <td>
-        <code>workerOptions</code>
-      </td>
-      <td>
-        <code>WorkerOptions</code>
-      </td>
-      <td>required</td>
-      <td>Worker configuration</td>
-    </tr>
-    <tr>
-      <td>
-        <code>onEvaluationChange</code>
-      </td>
-      <td>
-        <code>(eval: Evaluation | null) =&gt; void</code>
-      </td>
-      <td>-</td>
-      <td>Called when evaluation updates</td>
-    </tr>
-    <tr>
-      <td>
-        <code>onDepthChange</code>
-      </td>
-      <td>
-        <code>(depth: number) =&gt; void</code>
-      </td>
-      <td>-</td>
-      <td>Called when depth changes</td>
-    </tr>
-    <tr>
-      <td>
-        <code>onError</code>
-      </td>
-      <td>
-        <code>(error: Error) =&gt; void</code>
-      </td>
-      <td>-</td>
-      <td>Called on engine errors</td>
-    </tr>
-  </tbody>
-</table>
+## useStockfish
 
-#### StockfishConfig
+Call inside the root to read `fen`, `info` and `methods`. The hook subscribes to the existing worker.
 
-```tsx
-interface StockfishConfig {
-  multiPV?: number; // Number of PV lines (default: 1)
-  depth?: number; // Max search depth (default: 20)
-  skillLevel?: number; // Engine skill 0-20 (default: 20)
+- `info.status` is `initializing`, `ready`, `analyzing` or `error`. Check `info.error`, `hasResults` and `isEngineThinking` before presenting results.
+- `info.evaluation` is initially null. A `cp` value of 120 means +1.2 pawns. A `mate` value of −3 means Black has mate in three. `formatEvaluation` displays both mate signs as M3, so keep the raw sign for identifying the winner.
+- `info.normalizedEvaluation` ranges from −1 to 1. `info.bestLine` and `info.principalVariations` contain ranked lines with `uci` and `san` for each move.
+- Use `methods.stopAnalysis()`, `startAnalysis()`, `setConfig({ depth: 16 })` and `getBestMove()`. The last returns a `PVMove` or null.
+
+## Read a forced mate
+
+[Follow Black’s mate in three](?path=/story/packages-react-chess-stockfish-enginelines--mate-in-three). In the line **1...Bc5+ 2.Kxc5 Qb6+ 3.Kd5 Qd6#**, Black moves three times. The label `M3` gives the distance. Use the signed evaluation to identify the winning side and the FEN to identify who moves first.
+
+## Convert positions and scores
+
+Engine moves use UCI coordinates such as `g1f3`. Pass the position **before** the move when converting to the notation players read.
+
+```ts
+import {
+  validateFen,
+  uciToSan,
+  uciToPvMoves,
+} from "@react-chess-tools/react-chess-stockfish";
+
+const fen = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+validateFen(fen);
+const first = uciToSan("e2e4", fen);
+const line = uciToPvMoves(["e2e4", "e7e5", "g1f3"], fen);
+```
+
+`first` is `"e4"`. Each entry in `line` carries both forms, ending with `{ uci: "g1f3", san: "Nf3" }`. The converters preserve unrecognized moves as text. For user-supplied positions, catch `InvalidFenError` from `validateFen`.
+
+`cpToWinningChances(cp)` maps centipawns onto a scale from −1 to 1. `normalizeEvaluation(score)` also accepts mate scores and maps null to zero. Check `info.hasResults` to distinguish a pending result from an even position.
+
+## Use the engine outside React
+
+Create a `StockfishEngine` for a custom client that owns the worker lifecycle. Subscribe before starting the search. Keep the cleanup function and call it when leaving the analysis view.
+
+```ts
+import {
+  StockfishEngine,
+  type AnalysisState,
+} from "@react-chess-tools/react-chess-stockfish";
+
+export async function analyze(
+  fen: string,
+  render: (state: AnalysisState) => void,
+) {
+  const engine = new StockfishEngine({ workerPath: "/stockfish/stockfish.js" });
+  const unsubscribe = engine.subscribe(() => render(engine.getSnapshot()));
+  const dispose = () => {
+    unsubscribe();
+    engine.destroy();
+  };
+
+  try {
+    await engine.init();
+    engine.startAnalysis(fen, { depth: 12 });
+    return dispose;
+  } catch (error) {
+    dispose();
+    throw error;
+  }
 }
 ```
 
-#### WorkerOptions
+Use `stopAnalysis()` to interrupt a search while keeping the worker available for another position. `destroy()` ends the worker's lifetime.
 
-```tsx
-interface WorkerOptions {
-  workerPath: string; // Path to stockfish.js worker
-  throttleMs?: number; // Throttle interval (ms) for analysis updates
-  timeout?: number; // Initialization timeout (ms)
-  onError?: (error: Error) => void; // Error handler callback
-}
-```
-
-### ChessStockfish.EvaluationBar
-
-Visual evaluation bar showing who's ahead.
-
-<table>
-  <thead>
-    <tr>
-      <th>Prop</th>
-      <th>Type</th>
-      <th>Default</th>
-      <th>Description</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td>
-        <code>orientation</code>
-      </td>
-      <td>
-        <code>'vertical' | 'horizontal'</code>
-      </td>
-      <td>
-        <code>'vertical'</code>
-      </td>
-      <td>Bar orientation</td>
-    </tr>
-    <tr>
-      <td>
-        <code>perspective</code>
-      </td>
-      <td>
-        <code>'w' | 'b'</code>
-      </td>
-      <td>
-        <code>'w'</code>
-      </td>
-      <td>Which side is at the bottom/left of the bar</td>
-    </tr>
-    <tr>
-      <td>
-        <code>showEvaluation</code>
-      </td>
-      <td>
-        <code>boolean</code>
-      </td>
-      <td>
-        <code>false</code>
-      </td>
-      <td>Show numerical eval text</td>
-    </tr>
-    <tr>
-      <td>
-        <code>asChild</code>
-      </td>
-      <td>
-        <code>boolean</code>
-      </td>
-      <td>
-        <code>false</code>
-      </td>
-      <td>Render as custom element (Radix Slot)</td>
-    </tr>
-    <tr>
-      <td>
-        <code>className</code>
-      </td>
-      <td>
-        <code>string</code>
-      </td>
-      <td>-</td>
-      <td>CSS class</td>
-    </tr>
-  </tbody>
-</table>
-
-The evaluation is normalized to a -1 to +1 range for the bar position:
-
-- `+1` = White is winning (bar full white)
-- `-1` = Black is winning (bar full black)
-- `0` = Position is equal
-
-### ChessStockfish.EngineLines
-
-Shows principal variation lines from the engine.
-
-<table>
-  <thead>
-    <tr>
-      <th>Prop</th>
-      <th>Type</th>
-      <th>Default</th>
-      <th>Description</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td>
-        <code>maxLines</code>
-      </td>
-      <td>
-        <code>number</code>
-      </td>
-      <td>all</td>
-      <td>Maximum number of lines to show</td>
-    </tr>
-    <tr>
-      <td>
-        <code>onLineClick</code>
-      </td>
-      <td>
-        <code>(rank: number, pv: PrincipalVariation) =&gt; void</code>
-      </td>
-      <td>-</td>
-      <td>Callback when a line is clicked</td>
-    </tr>
-    <tr>
-      <td>
-        <code>asChild</code>
-      </td>
-      <td>
-        <code>boolean</code>
-      </td>
-      <td>
-        <code>false</code>
-      </td>
-      <td>Render as custom element (Radix Slot)</td>
-    </tr>
-    <tr>
-      <td>
-        <code>className</code>
-      </td>
-      <td>
-        <code>string</code>
-      </td>
-      <td>-</td>
-      <td>CSS class</td>
-    </tr>
-  </tbody>
-</table>
-
-Each line shows:
-
-1. Move sequence in algebraic notation
-2. Evaluation in centipawns (or mate)
-3. Search depth
-
-## Hooks
-
-### useStockfish
-
-Access engine state from child components within ChessStockfish.Root.
-
-```tsx
-import { useStockfish } from "@react-chess-tools/react-chess-stockfish";
-
-function EvalDisplay() {
-  const { fen, info, methods } = useStockfish();
-
-  return (
-    <div>
-      <span>
-        {info.evaluation?.type === "cp"
-          ? `${info.evaluation.value > 0 ? "+" : ""}${(info.evaluation.value / 100).toFixed(1)}`
-          : info.evaluation?.type === "mate"
-            ? `M${info.evaluation.value}`
-            : "—"}
-      </span>
-      <span>Depth: {info.depth}</span>
-      {info.isEngineThinking && <span>Analyzing...</span>}
-      <button onClick={methods.stopAnalysis}>Stop</button>
-    </div>
-  );
-}
-```
-
-The hook returns:
-
-- `fen` - Current FEN string being analyzed
-- `info` - Analysis state:
-  - `evaluation` - Current evaluation (`{ type: "cp", value }` or `{ type: "mate", value }`)
-  - `normalizedEvaluation` - Normalized -1 to +1 value
-  - `principalVariations` - Array of PV lines
-  - `depth` - Current search depth
-  - `status` - Engine status (`"initializing"` | `"ready"` | `"analyzing"` | `"error"`)
-  - `isEngineThinking` - Whether engine is actively analyzing
-  - `hasResults` - Whether any results are available
-  - `error` - Any error that occurred
-- `methods` - Control methods:
-  - `startAnalysis()` - Start analysis
-  - `stopAnalysis()` - Stop analysis
-  - `getBestMove()` - Get the best move from top line
-  - `setConfig(config)` - Update engine configuration
-
-## Integration with react-chess-game
-
-The Stockfish component wraps the game component to share FEN state:
-
-```tsx
-function AnalysisBoard() {
-  return (
-    <ChessStockfish.Root
-      fen="rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
-      workerOptions={{ workerPath: "/stockfish.js" }}
-      config={{ multiPV: 3 }}
-    >
-      <ChessStockfish.EvaluationBar showEvaluation />
-      <ChessGame.Root>
-        <ChessGame.Board />
-      </ChessGame.Root>
-      <ChessStockfish.EngineLines maxLines={3} />
-    </ChessStockfish.Root>
-  );
-}
-```
-
-## Evaluation Format
-
-Evaluations are in centipawns (100 = 1 pawn advantage):
-
-<table>
-  <thead>
-    <tr>
-      <th>Value</th>
-      <th>Meaning</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td>
-        <code>+100</code>
-      </td>
-      <td>White up 1 pawn</td>
-    </tr>
-    <tr>
-      <td>
-        <code>-100</code>
-      </td>
-      <td>Black up 1 pawn</td>
-    </tr>
-    <tr>
-      <td>
-        <code>+300</code>
-      </td>
-      <td>White up ~3 pawns (a piece)</td>
-    </tr>
-    <tr>
-      <td>
-        <code>+5000</code>
-      </td>
-      <td>Large advantage (near winning)</td>
-    </tr>
-    <tr>
-      <td>
-        <code>M5</code>
-      </td>
-      <td>Mate in 5 moves</td>
-    </tr>
-  </tbody>
-</table>
-
-## Performance Considerations
-
-- Higher depth = longer analysis time
-- Use `depth: 15-20` for interactive analysis
-- Use `depth: 25+` for deep analysis
-- Analysis runs in a WebWorker (doesn't block UI)
-
-## Examples
-
-### Full Layout
-
-<Canvas of={ChessStockfishStories.FullLayout} />
-
-### Evaluation Bar
-
-<Canvas of={EvaluationBarStories.Vertical} />
-
-### Engine Lines
-
-<Canvas of={EngineLinesStories.Basic} />
-
-## Browser Support
-
-Requires WebAssembly support:
-
-- Chrome 57+
-- Firefox 52+
-- Safari 11+
-- Edge 16+
+[Try Fairy-Stockfish](?path=/story/packages-react-chess-stockfish-chessstockfish--fairy-stockfish-classic-chess) · [Turn analysis into an opponent](?path=/docs/packages-react-chess-bot-overview--docs)

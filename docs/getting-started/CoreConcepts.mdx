@@ -1,299 +1,109 @@
 import { Meta } from "@storybook/addon-docs/blocks";
+import { Reference } from "../../src/stories/Guide";
 
 <Meta title="Getting Started/Core Concepts" />
 
-# Core Concepts
+# Core concepts
 
-Understanding the architecture behind react-chess-tools.
+A root owns one session. Its children can share the session from anywhere below it, so you can lay out the board, controls and status independently.
 
-## Compound Component Pattern
+## Read a position and a move
 
-react-chess-tools uses the **compound component pattern** (similar to Radix UI). Instead of a single component with many props, you compose your UI from multiple components that share state internally.
+- **FEN** describes one position, including whose turn it is, castling rights and move counters. It cannot reconstruct the moves that led there. Keep a separate move list for replay.
+- **SAN** is the notation a player reads. `Nf3` moves a knight to f3, `Bxd7+` captures on d7 with check and `Rd8#` gives mate.
+- **UCI** names the source square, destination and optional promotion piece. From the initial position, `g1f3` and `Nf3` describe the same move. `d2d1n` promotes a black pawn to a knight.
+- A **half-move** is one turn by one player. After `1. e4 e5`, Game has two history entries, the latest index is `1`, and White is on move two.
 
-### Why Compound Components?
+## Choose the owner
 
-**Traditional approach** (single component with many props):
-
-```tsx
-// Hard to customize, props explosion
-<ChessBoard
-  showSounds
-  soundVolume={0.8}
-  showKeyboardControls
-  customShortcuts={{...}}
-  showClock
-  clockTime="5+3"
-  clockAutoStart
-  theme={{...}}
-  // ...many more props
+<Reference
+  headings={["Component", "Access", "Purpose"]}
+  rows={[
+    [
+      "ChessGame.Root",
+      "useChessGameContext()",
+      "Share a live game, review cursor and optional clock.",
+    ],
+    [
+      "ChessPuzzle.Root",
+      "useChessPuzzleContext()",
+      "Track a solution. Includes its own game root so Sounds and KeyboardControls can live inside it.",
+    ],
+    [
+      "ChessClock.Root",
+      "useChessClockContext()",
+      "Run an independent timer. For a timed game use ChessGame.Clock and the game context's clock.",
+    ],
+    [
+      "ChessStockfish.Root",
+      "useStockfish()",
+      "Analyze one FEN. Feed it the current position from a game.",
+    ],
+    [
+      "ChessBot.Player",
+      "onStateChange",
+      "Mount a player inside a game. It runs its own engine and submits moves to that game.",
+    ],
+  ]}
 />
-```
 
-**Compound component approach**:
+Each context hook needs its corresponding root **above** the component calling it. For independent state without a provider, use `useChessGame()` or `useChessClock(config)`. Calling either twice creates two sessions.
 
-```tsx
-// Compose only what you need
-<ChessGame.Root timeControl={{ time: "5+3" }}>
-  <ChessGame.Clock.Display color="white" />
-  <ChessGame.Board />
-  <ChessGame.Sounds />
-  <ChessGame.KeyboardControls />
-</ChessGame.Root>
-```
-
-Benefits:
-
-- Only include features you use
-- Natural component composition
-- Easier to understand and customize
-- Better tree-shaking
-
-## Context-Based State
-
-Each package uses React Context to share state between components.
-
-### How It Works
-
-```
-ChessGame.Root (creates context)
-    │
-    ├── ChessGame.Board (consumes context)
-    ├── ChessGame.Sounds (consumes context)
-    └── ChessGame.KeyboardControls (consumes context)
-```
-
-The `Root` component creates and provides the context. Child components access it internally.
-
-### Accessing Context
-
-Use hooks to access game state in your components:
+## Show a turn indicator
 
 ```tsx
-import { useChessGameContext } from "@react-chess-tools/react-chess-game";
+import {
+  ChessGame,
+  useChessGameContext,
+} from "@react-chess-tools/react-chess-game";
 
-function MoveCounter() {
-  const { game } = useChessGameContext();
-  const history = game.history();
+function Turn() {
+  const { info, isLatestMove } = useChessGameContext();
+  if (!isLatestMove) return <p>Reviewing history</p>;
+  if (info.isGameOver) return <p>Game over</p>;
+  return <p>{info.turn === "w" ? "White" : "Black"} to move</p>;
+}
 
+export default function App() {
   return (
-    <div>
-      Moves: {history.length} · Turn: {game.turn() === "w" ? "White" : "Black"}
-    </div>
+    <ChessGame.Root>
+      <Turn />
+      <ChessGame.Board style={{ maxWidth: 480 }} />
+    </ChessGame.Root>
   );
 }
 ```
 
-## The asChild Pattern
+## Distinguish the board from the live game
 
-Many components support the `asChild` prop, allowing you to replace the default element with your own while preserving functionality.
+The board renders `currentFen`, a FEN string describing the displayed position. The chess.js instance `game` stays at the latest move. Send `currentFen` to [analysis](?path=/docs/packages-react-chess-stockfish-overview--docs) to follow the cursor, or `game.fen()` to follow the live game.
 
-### Example: Custom Play/Pause Button
+Call `methods.makeMove("e4")` to submit a move. Mutating `game` directly bypasses React updates, event dispatch and clock switching. When `isLatestMove` is false, return with `methods.goToEnd()` before submitting a move.
 
-```tsx
-<ChessGame.Root timeControl={{ time: "5+3" }}>
-  <ChessGame.Clock.PlayPause asChild>
-    <button className="my-custom-button">Toggle Clock</button>
-  </ChessGame.Clock.PlayPause>
-  <ChessGame.Board />
-</ChessGame.Root>
-```
+## Bring your own controls
 
-The button renders as your custom element but still triggers the play/pause action.
-
-### When to Use asChild
-
-- Styling with CSS modules or Tailwind
-- Adding custom attributes
-- Integrating with other component libraries
-
-## Theme System
-
-The theme system uses **deep partial merging** - you only specify what you want to change.
-
-### Using Presets
+With `asChild`, the action is attached to one child element. Use a button for keyboard support. A custom button must forward its ref and pass through the supplied event handlers and attributes.
 
 ```tsx
-import { themes } from "@react-chess-tools/react-chess-game";
+import { ChessClock } from "@react-chess-tools/react-chess-clock";
 
-<ChessGame.Root theme={themes.lichess}>
-  <ChessGame.Board />
-</ChessGame.Root>;
+export default function Timer() {
+  return (
+    <ChessClock.Root timeControl={{ time: "10", clockStart: "immediate" }}>
+      <ChessClock.Display color="white" />
+      <ChessClock.Display color="black" />
+      <ChessClock.Switch asChild>
+        <button type="button" className="primary">
+          End turn
+        </button>
+      </ChessClock.Switch>
+    </ChessClock.Root>
+  );
+}
 ```
 
-Available presets:
+[See custom controls](?path=/story/packages-react-chess-clock-chessclock--as-child) or [customize board colors](?path=/docs/theming-overview--docs).
 
-- `themes.default` - Classic brown board
-- `themes.lichess` - Lichess-inspired green
-- `themes.chessCom` - Chess.com-inspired
+## Reset only what you intend
 
-### Partial Overrides
-
-Override only specific colors:
-
-```tsx
-<ChessGame.Root
-  theme={{
-    state: {
-      lastMove: "rgba(147, 112, 219, 0.5)", // Purple highlight
-    },
-  }}
->
-  <ChessGame.Board />
-</ChessGame.Root>
-```
-
-## Package Composition
-
-Packages are designed to work together. The key is understanding context nesting.
-
-### Game + Clock
-
-Clock is built into `react-chess-game`:
-
-```tsx
-<ChessGame.Root timeControl={{ time: "5+3" }}>
-  <ChessGame.Clock.Display color="white" />
-  <ChessGame.Clock.Display color="black" />
-  <ChessGame.Board />
-</ChessGame.Root>
-```
-
-### Game + Stockfish
-
-Stockfish wraps the game to sync FEN state:
-
-```tsx
-<ChessStockfish.Root
-  fen="rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
-  workerOptions={{ workerPath: "/stockfish.js" }}
->
-  <ChessStockfish.EvaluationBar />
-  <ChessGame.Root>
-    <ChessGame.Board />
-  </ChessGame.Root>
-  <ChessStockfish.EngineLines />
-</ChessStockfish.Root>
-```
-
-### Puzzle + Sounds
-
-Puzzle extends Game, so you can use Game components inside:
-
-```tsx
-<ChessPuzzle.Root puzzle={puzzle}>
-  <ChessGame.Sounds />
-  <ChessPuzzle.Board />
-</ChessPuzzle.Root>
-```
-
-## Hooks Reference
-
-### useChessGameContext
-
-Access game state from child components.
-
-```tsx
-const {
-  game, // Current Chess.js instance
-  currentFen, // Current FEN string
-  currentPosition, // Current move notation
-  orientation, // Board orientation ("w" | "b")
-  currentMoveIndex, // Index of current position in history (-1 = start)
-  isLatestMove, // Boolean - at latest position
-  info, // Game info (checkmate, draw, turn, etc.)
-  methods: {
-    makeMove, // Make a move
-    setPosition, // Set position by FEN and orientation
-    flipBoard, // Flip board orientation
-    goToMove, // Go to specific move index
-    goToStart, // Go to starting position
-    goToEnd, // Go to latest position
-    goToPreviousMove, // Go back one move
-    goToNextMove, // Go forward one move
-  },
-  clock, // Clock state (if timeControl enabled)
-} = useChessGameContext();
-
-// For move history, use game.history()
-const history = game.history();
-```
-
-### useChessPuzzleContext
-
-Access puzzle state from child components inside `ChessPuzzle.Root`.
-
-```tsx
-const {
-  puzzle, // Current puzzle data
-  status, // "not-started" | "in-progress" | "solved" | "failed"
-  hint, // Current hint (if any)
-  nextMove, // Next expected move
-  isPlayerTurn, // Boolean
-  movesPlayed, // Number of moves played
-  totalMoves, // Total moves in puzzle
-  onHint, // Toggle hint visibility
-  resetPuzzle, // Reset to initial position
-  changePuzzle, // Load a different puzzle
-} = useChessPuzzleContext();
-```
-
-### useStockfish
-
-Access Stockfish analysis state and methods inside `ChessStockfish.Root`.
-
-```tsx
-const {
-  fen, // Current FEN being analyzed
-  info: {
-    evaluation, // { type: 'cp' | 'mate', value: number } | null
-    normalizedEvaluation, // Score normalized to -1..+1 range
-    bestLine, // Best principal variation line
-    principalVariations, // All PV lines analyzed
-    depth, // Search depth
-    status, // "initializing" | "ready" | "analyzing" | "error"
-    isEngineThinking, // Whether engine is currently analyzing
-    hasResults, // Whether any results have been received
-    error, // Error encountered, or null
-  },
-  methods: {
-    startAnalysis, // Begin analysis
-    stopAnalysis, // Stop analysis
-    getBestMove, // Get best move from current analysis
-    setConfig, // Update engine config
-  },
-} = useStockfish();
-```
-
-### useChessClock
-
-Create and manage a standalone chess clock (from `react-chess-clock`).
-
-```tsx
-const {
-  times,              // { white: number, black: number } in ms
-  initialTimes,       // Starting times
-  status,             // "idle" | "delayed" | "running" | "paused" | "finished"
-  activePlayer,       // "white" | "black" | null
-  timeout,            // Player who ran out of time, or null
-  timingMethod,       // Current timing method
-  info,               // Computed state (isRunning, isPaused, etc.)
-  currentPeriodIndex, // { white: number, black: number } - current period per player
-  totalPeriods,       // Total number of periods
-  currentPeriod,      // { white: Period, black: Period } - current period config
-  periodMoves,        // { white: number, black: number } - moves in current period
-  methods: {
-    start,    // Start the clock
-    pause,    // Pause the clock
-    resume,   // Resume from pause
-    switch,   // Switch active player
-    reset,    // Reset to initial times
-    addTime,  // Add time to a player
-    setTime,  // Set exact time for a player
-  },
-} = useChessClock({
-  time: "5+3",           // Time control string or object
-  timingMethod: "fischer", // "fischer" | "delay" | "bronstein"
-  clockStart: "delayed",   // "delayed" | "immediate" | "manual"
-  onTimeout: (loser) => {}, // Callback when time runs out
-});
-```
+Changing `fen` loads a position and clears move history. A puzzle's `resetPuzzle()` restores its active line. A clock's `methods.reset()` resets time. To start a new session across all parts, change the React `key` of the outer root. This also remounts nested workers.

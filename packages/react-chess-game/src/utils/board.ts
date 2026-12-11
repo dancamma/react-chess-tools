@@ -44,7 +44,8 @@ export const getCustomSquareStyles = (
     const destinationSquares = getDestinationSquares(game, activeSquare);
     destinationSquares.forEach((square) => {
       customSquareStyles[square] = {
-        background:
+        // Puzzle hints set backgroundColor on the same destination square.
+        backgroundImage:
           game.get(square) && game.get(square)?.color !== turn
             ? `radial-gradient(circle, ${theme.indicators.capture} 85%, transparent 85%)`
             : `radial-gradient(circle, ${theme.indicators.move} 25%, transparent 25%)`,

@@ -1,7 +1,10 @@
 import React from "react";
+
 import { Slot } from "@radix-ui/react-slot";
-import { type Puzzle, type Status } from "../../../utils";
-import { useChessPuzzleContext, type ChessPuzzleContextType } from "../../..";
+
+import type { Puzzle, Status } from "../../../utils";
+import type { ChessPuzzleContextType } from "../../../hooks/useChessPuzzle";
+import { useChessPuzzleContext } from "../../../hooks/useChessPuzzleContext";
 
 export interface ResetProps extends Omit<
   React.ButtonHTMLAttributes<HTMLButtonElement>,
