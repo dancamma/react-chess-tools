@@ -12,15 +12,13 @@ import {
   BoardWrapper,
   ColorInput,
   ThemeCard,
+  gameThemeCode,
   copyToClipboard,
   FEN_POSITIONS,
 } from "@story-helpers";
 
 const meta = {
   title: "Theming/Theme Builder",
-  parameters: {
-    layout: "centered",
-  },
 } satisfies Meta;
 
 export default meta;
@@ -165,19 +163,10 @@ export const Builder: StoryObj = {
 
     const hasCustomizations = hasColorChanges(currentColors, baseThemeColors);
 
-    const generatedCode = hasCustomizations
-      ? `import { ChessGame, mergeThemeWith, themes } from '@react-chess-tools/react-chess-game';
-
-const myTheme = mergeThemeWith(themes.${baseThemeKey}, ${JSON.stringify(customOverrides, null, 2)});
-
-<ChessGame.Root theme={myTheme}>
-  <ChessGame.Board />
-</ChessGame.Root>`
-      : `import { ChessGame, themes } from '@react-chess-tools/react-chess-game';
-
-<ChessGame.Root theme={themes.${baseThemeKey}}>
-  <ChessGame.Board />
-</ChessGame.Root>`;
+    const generatedCode = gameThemeCode(
+      baseThemeKey,
+      hasCustomizations ? customOverrides : undefined,
+    );
 
     const handleCopy = async () => {
       const success = await copyToClipboard(generatedCode);
@@ -193,8 +182,11 @@ const myTheme = mergeThemeWith(themes.${baseThemeKey}, ${JSON.stringify(customOv
 
     return (
       <div className="flex flex-col gap-6 p-6 max-w-3xl mx-auto">
-        {/* Top row: Preview + Controls */}
-        <div className="flex gap-6 items-start">
+        <StoryHeader
+          title="Build a board theme"
+          subtitle="Choose a preset first. Adjust colors, play a move and copy the generated component. Switching presets replaces your edits."
+        />
+        <div className="theme-editor">
           {/* Preview */}
           <div className="flex flex-col gap-2">
             <h3 className="text-size-sm font-semibold text-text">Preview</h3>
@@ -268,6 +260,7 @@ const myTheme = mergeThemeWith(themes.${baseThemeKey}, ${JSON.stringify(customOv
                 {Object.keys(themes).map((key) => (
                   <button
                     key={key}
+                    aria-pressed={baseThemeKey === key}
                     aria-label={`Apply ${THEME_PRESETS[key]?.name || key} theme preset`}
                     onClick={() => {
                       setBaseThemeKey(key as keyof typeof themes);
@@ -328,9 +321,9 @@ export const PresetComparer: StoryObj = {
       <div className="flex flex-col items-center gap-6 p-6 max-w-4xl mx-auto">
         <StoryHeader
           title="Theme Presets"
-          subtitle="Built-in theme presets ready to use"
+          subtitle="Select the same piece on each board to compare move indicators. Copy a preset to use it in your app."
         />
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid sm:grid-cols-2 gap-4 w-full">
           {Object.entries(themes).map(([key, theme]) => (
             <ThemeCard
               key={key}
@@ -338,11 +331,7 @@ export const PresetComparer: StoryObj = {
               description={THEME_PRESETS[key]?.description || ""}
               theme={theme}
               fen={FEN_POSITIONS.italian}
-              copyCode={`import { ChessGame, themes } from '@react-chess-tools/react-chess-game';
-
-<ChessGame.Root theme={themes.${key}}>
-  <ChessGame.Board />
-</ChessGame.Root>`}
+              copyCode={gameThemeCode(key)}
             />
           ))}
         </div>
@@ -421,48 +410,36 @@ export const Examples: StoryObj = {
       },
     };
 
-    const generateThemeCode = (
-      name: string,
-      overrides: DeepPartial<ChessGameTheme>,
-    ) =>
-      `import { ChessGame, mergeThemeWith, themes } from '@react-chess-tools/react-chess-game';
-
-const ${name} = mergeThemeWith(themes.default, ${JSON.stringify(overrides, null, 2)});
-
-<ChessGame.Root theme={${name}}>
-  <ChessGame.Board />
-</ChessGame.Root>`;
-
     return (
       <div className="flex flex-col items-center gap-6 p-6 max-w-4xl mx-auto">
         <StoryHeader
-          title="Community Themes"
-          subtitle="Additional theme examples"
+          title="Custom palettes"
+          subtitle="Compare four sets of overrides on the default theme. Each example includes its own mergeThemeWith call."
         />
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid sm:grid-cols-2 gap-4 w-full">
           <ThemeCard
             title="Dark Forest"
             description="Deep green, dark mode feel"
             theme={mergeThemeWith(themes.default, darkTheme)}
-            copyCode={generateThemeCode("darkForestTheme", darkTheme)}
+            copyCode={gameThemeCode("default", darkTheme)}
           />
           <ThemeCard
             title="Ocean"
             description="Blue and light blue"
             theme={mergeThemeWith(themes.default, oceanTheme)}
-            copyCode={generateThemeCode("oceanTheme", oceanTheme)}
+            copyCode={gameThemeCode("default", oceanTheme)}
           />
           <ThemeCard
             title="Purple Rain"
             description="Lavender and purple"
             theme={mergeThemeWith(themes.default, purpleTheme)}
-            copyCode={generateThemeCode("purpleTheme", purpleTheme)}
+            copyCode={gameThemeCode("default", purpleTheme)}
           />
           <ThemeCard
             title="Warm Wood"
             description="Wheat and golden brown"
             theme={mergeThemeWith(themes.default, warmTheme)}
-            copyCode={generateThemeCode("warmTheme", warmTheme)}
+            copyCode={gameThemeCode("default", warmTheme)}
           />
         </div>
       </div>

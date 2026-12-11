@@ -1,22 +1,17 @@
-import { Meta, Canvas } from "@storybook/addon-docs/blocks";
-import * as ChessClockStories from "../../packages/react-chess-clock/src/components/ChessClock/ChessClock.stories";
+import { Meta } from "@storybook/addon-docs/blocks";
+import { Example, Reference } from "../../src/stories/Guide";
+import Clock from "../../src/stories/examples/Clock";
+import source from "../../src/stories/examples/Clock.tsx?raw";
 
 <Meta title="Packages/react-chess-clock/Overview" />
 
-# react-chess-clock
+# ChessClock
 
-Standalone chess clock component with tournament-grade timing controls.
+Press **Start**, wait a few seconds and press **Switch**. White receives the three-second increment and Black's clock starts. Pause the timer to inspect both values.
 
-## When to Use
-
-Use `react-chess-clock` when you need:
-
-- A standalone chess clock (without a board)
-- Custom timing methods (Fischer, Delay, Bronstein)
-- Multi-period time controls
-- Integration with external game logic
-
-For integrated clock+board, use `react-chess-game` with its built-in clock support.
+<Example source={source} story="packages-react-chess-clock-chessclock--default">
+  <Clock />
+</Example>
 
 ## Installation
 
@@ -24,360 +19,123 @@ For integrated clock+board, use `react-chess-game` with its built-in clock suppo
 npm install @react-chess-tools/react-chess-clock
 ```
 
-## Quick Start
+## ChessClock.Root
 
-```tsx
-import { ChessClock } from "@react-chess-tools/react-chess-clock";
+Pass one required `timeControl` object. Changing time settings resets the clock. Replacing callbacks alone preserves elapsed time.
 
-function App() {
-  return (
-    <ChessClock.Root timeControl={{ time: "5+3" }}>
-      <ChessClock.Display color="white" />
-      <ChessClock.Display color="black" />
-      <ChessClock.PlayPause />
-      <ChessClock.Reset>Reset</ChessClock.Reset>
-    </ChessClock.Root>
-  );
-}
-```
+<Reference
+  rows={[
+    [
+      "time",
+      "TimeControlInput",
+      "Required. Use a string, an object or an array of periods.",
+    ],
+    [
+      "whiteTime / blackTime",
+      "number",
+      "Override a player's starting balance in seconds for time odds.",
+    ],
+    [
+      "timingMethod",
+      '"fischer" | "delay" | "bronstein"',
+      "Defaults to fischer. Configure increment for Fischer or delay for either delay method.",
+    ],
+    [
+      "clockStart",
+      '"delayed" | "immediate" | "manual"',
+      "Delayed by default. Choose manual for a Start button or immediate to start White on mount.",
+    ],
+    [
+      "onSwitch / onTimeout",
+      "(player: ClockColor) => void",
+      "Receive the newly active player on switch or the player who ran out of time.",
+    ],
+    [
+      "onTimeUpdate",
+      "(times: ClockTimes) => void",
+      "Receive both balances in milliseconds on running clock ticks, approximately every 100 ms.",
+    ],
+  ]}
+/>
 
-## Time Control Formats
+### Time units
 
-### String Format
+- `"5+3"` gives five **minutes** plus three **seconds** per move. `"0.5"` gives 30 seconds.
+- `{ baseTime: 300, increment: 3 }` is the equivalent object. Object fields and starting overrides use **seconds**.
+- Returned balances, `formatTime`, `addTime` and `setTime` use **milliseconds**.
 
-Simple format for common time controls:
+### Start modes
 
-```tsx
-timeControl={{ time: "5+3" }}   // 5 min + 3 sec increment
-timeControl={{ time: "1+0" }}   // 1 min, no increment (bullet)
-timeControl={{ time: "10+0" }}  // 10 min (rapid)
-```
+With the default `delayed` mode, press **Switch** twice. White and Black each get a free first move, then White starts counting down. PlayPause stays disabled until then. Standalone `manual` mode waits for Start. `immediate` starts on mount.
 
-### Object Format
+[Compare start modes](?path=/story/packages-react-chess-clock-chessclock--clock-start-modes) · [Try time odds](?path=/story/packages-react-chess-clock-chessclock--time-odds)
 
-For more control:
+### Timing methods
 
-```tsx
-timeControl={{
-  time: {
-    baseTime: 300,    // 5 minutes in seconds
-    increment: 3,     // 3 second increment
-  }
-}}
-```
-
-### Multi-Period Format
-
-Tournament-style time controls:
-
-```tsx
-timeControl={{
-  time: [
-    { baseTime: 7200, moves: 40 },  // 2 hours for first 40 moves
-    { baseTime: 3600, moves: 20 },  // 1 hour for next 20 moves
-    { baseTime: 1800 },              // 30 min sudden death
-  ]
-}}
-```
-
-## Timing Methods
-
-### Fischer Increment
-
-Time is added after each move:
-
-```tsx
-<ChessClock.Root
-  timeControl={{
-    time: { baseTime: 300, increment: 3 },
-    timingMethod: "fischer",
-  }}
->
-```
-
-### Simple Delay
-
-Clock waits before starting (time is not added):
-
-```tsx
-<ChessClock.Root
-  timeControl={{
-    time: { baseTime: 300, delay: 5 },
-    timingMethod: "delay",
-  }}
->
-```
-
-### Bronstein Delay
-
-Similar to delay, but caps at the delay amount:
+Fischer adds the full increment on switch. Simple delay waits before counting down. Bronstein counts down immediately and refunds up to the delay on switch. Try taking two seconds on a move with a five-second bonus to see the difference.
 
 ```tsx
 <ChessClock.Root
   timeControl={{
     time: { baseTime: 300, delay: 5 },
     timingMethod: "bronstein",
+    clockStart: "immediate",
   }}
 >
+  <ChessClock.Display color="white" />
+  <ChessClock.Display color="black" />
+  <ChessClock.Switch>Switch</ChessClock.Switch>
+</ChessClock.Root>
 ```
 
-## Components
+[Compare the three methods](?path=/story/packages-react-chess-clock-chessclock--timing-methods)
 
-### ChessClock.Root
+### Tournament periods
 
-The context provider that manages clock state.
+Use `time: [{ moves: 40, baseTime: 5400, increment: 30 }, { baseTime: 1800, increment: 30 }]`. Each player earns 30 extra minutes on reaching move 40. Specify each period's increment separately. `parseMultiPeriodTimeControl("40/90+30,sd/30+30")` produces the same phases.
 
-<table>
-  <thead>
-    <tr>
-      <th>Prop</th>
-      <th>Type</th>
-      <th>Default</th>
-      <th>Description</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td>
-        <code>timeControl</code>
-      </td>
-      <td>
-        <code>TimeControl</code>
-      </td>
-      <td>required</td>
-      <td>Time control configuration</td>
-    </tr>
-  </tbody>
-</table>
+## Presets and time utilities
 
-### ChessClock.Display
+For common formats, pass a preset as the `time` field. For a tournament, copy the read-only array with `time: [...presets.fideClassical]`. Use the same helpers for a setup screen and for the actual clock.
 
-Shows the time for one player.
+```ts
+import {
+  formatClockTime,
+  getInitialTimes,
+  parseTimeControlConfig,
+  presets,
+} from "@react-chess-tools/react-chess-clock";
 
-<table>
-  <thead>
-    <tr>
-      <th>Prop</th>
-      <th>Type</th>
-      <th>Default</th>
-      <th>Description</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td>
-        <code>color</code>
-      </td>
-      <td>
-        <code>'white' | 'black'</code>
-      </td>
-      <td>required</td>
-      <td>Which player's time</td>
-    </tr>
-    <tr>
-      <td>
-        <code>format</code>
-      </td>
-      <td>
-        <code>'auto' | 'mm:ss' | 'ss.d' | 'hh:mm:ss'</code>
-      </td>
-      <td>auto</td>
-      <td>Time format string</td>
-    </tr>
-    <tr>
-      <td>
-        <code>className</code>
-      </td>
-      <td>
-        <code>string</code>
-      </td>
-      <td>-</td>
-      <td>CSS class</td>
-    </tr>
-    <tr>
-      <td>
-        <code>formatTime</code>
-      </td>
-      <td>
-        <code>(milliseconds: number) =&gt; string</code>
-      </td>
-      <td>-</td>
-      <td>Custom time formatting function</td>
-    </tr>
-  </tbody>
-</table>
-
-#### Time Formats
-
-- `mm:ss` - Minutes and seconds (05:00)
-- `hh:mm:ss` - Hours, minutes and seconds (1:05:00)
-- `ss.d` - Seconds with tenths (300.0)
-- `auto` - Switches format based on time remaining
-
-### ChessClock.PlayPause
-
-Toggle button for running/pausing.
-
-<table>
-  <thead>
-    <tr>
-      <th>Prop</th>
-      <th>Type</th>
-      <th>Description</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td>
-        <code>asChild</code>
-      </td>
-      <td>
-        <code>boolean</code>
-      </td>
-      <td>Use custom element</td>
-    </tr>
-  </tbody>
-</table>
-
-### ChessClock.Switch
-
-Switches the active clock.
-
-<table>
-  <thead>
-    <tr>
-      <th>Prop</th>
-      <th>Type</th>
-      <th>Description</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td>
-        <code>asChild</code>
-      </td>
-      <td>
-        <code>boolean</code>
-      </td>
-      <td>Use custom element</td>
-    </tr>
-  </tbody>
-</table>
-
-### ChessClock.Reset
-
-Resets both clocks.
-
-<table>
-  <thead>
-    <tr>
-      <th>Prop</th>
-      <th>Type</th>
-      <th>Description</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td>
-        <code>asChild</code>
-      </td>
-      <td>
-        <code>boolean</code>
-      </td>
-      <td>Use custom element</td>
-    </tr>
-  </tbody>
-</table>
-
-## Hooks
-
-### useChessClock
-
-Create and manage clock state outside of the component tree.
-
-```tsx
-import { useChessClock } from "@react-chess-tools/react-chess-clock";
-
-function MyClock() {
-  const {
-    times,
-    activePlayer,
-    info,
-    methods: { start, pause, switch: switchPlayer, reset },
-  } = useChessClock({ time: "5+3" });
-
-  return (
-    <div>
-      <div>White: {(times.white / 1000).toFixed(1)}s</div>
-      <div>Black: {(times.black / 1000).toFixed(1)}s</div>
-      <button onClick={info.isRunning ? pause : start}>
-        {info.isRunning ? "Pause" : "Start"}
-      </button>
-    </div>
-  );
-}
+const config = parseTimeControlConfig({
+  time: presets.blitz5_3,
+  blackTime: 180,
+});
+const times = getInitialTimes(config);
+const white = formatClockTime(times.white);
+const black = formatClockTime(times.black);
 ```
 
-### useChessClockContext
+This produces `5:00` for White and `3:00` for Black. The default `auto` format switches to tenths below 20 seconds.
 
-Access clock state from child components.
+- `parseTimeControlString("5+3")` returns `{ baseTime: 300, increment: 3 }` in seconds. Catch errors when parsing user input.
+- `normalizeTimeControl("5+3", "fischer", "manual")` converts the input to milliseconds. Use `parseTimeControlConfig` for a complete configuration with overrides.
+- `presets` also includes `bullet1_0`, `blitz3_2`, `rapid15_10`, `classical90_30` and `uscfClassical`.
 
-```tsx
-import { useChessClockContext } from "@react-chess-tools/react-chess-clock";
+## Displays and buttons
 
-function TimeDisplay() {
-  const { times, activePlayer } = useChessClockContext();
+- `ChessClock.Display` requires `color="white"` or `color="black"`. Set `format` to `auto`, `mm:ss`, `ss.d` or `hh:mm:ss`. A custom `formatTime(ms)` takes precedence.
+- `ChessClock.PlayPause` supplies the current label. Customize `startContent`, `pauseContent`, `resumeContent`, `delayedContent` or `finishedContent`.
+- `ChessClock.Switch` ends a turn. `ChessClock.Reset` accepts a new `timeControl` **input** such as `"10+5"`. All three controls support `asChild`.
+- Style displays using `data-clock-color`, `data-clock-status` and the true/false attributes `data-clock-active`, `data-clock-paused` and `data-clock-timeout`.
 
-  return (
-    <div>
-      <span className={activePlayer === "white" ? "active" : ""}>
-        White: {(times.white / 1000).toFixed(1)}s
-      </span>
-      <span className={activePlayer === "black" ? "active" : ""}>
-        Black: {(times.black / 1000).toFixed(1)}s
-      </span>
-    </div>
-  );
-}
-```
+[Compare formats](?path=/story/packages-react-chess-clock-chessclock--display-formats) · [Watch callbacks](?path=/story/packages-react-chess-clock-chessclock--callbacks) · [Change time controls](?path=/story/packages-react-chess-clock-chessclock--dynamic-reset)
 
-## Examples
+A plain Reset restores the settings supplied to the root. A Reset with `timeControl="3+2"` applies that time for the new session. In manual mode Reset stays disabled until you start.
 
-<Canvas of={ChessClockStories.Default} />
+## Clock hooks
 
-<Canvas of={ChessClockStories.TimingMethods} />
+Use `useChessClockContext()` inside the root, `useChessClock(config)` for independent state or `useOptionalChessClock(config)` when the input may be undefined. The optional hook returns null without configuration.
 
-## Data Attributes
+Read `times`, `initialTimes`, `status`, `activePlayer`, `timeout`, `timingMethod` and `info`. For tournaments, read `periodMoves`, `currentPeriod`, `currentPeriodIndex` and `totalPeriods`. The `methods` object exposes `start`, `pause`, `resume`, `switch`, `reset`, `addTime` and `setTime`.
 
-Components expose data attributes for CSS styling:
-
-```css
-/* Style the active clock */
-[data-clock-active="true"] {
-  border-color: gold;
-  box-shadow: 0 0 10px gold;
-}
-
-/* Style when a player has timed out */
-[data-clock-timeout="true"] {
-  color: red;
-}
-```
-
-## Integration with react-chess-game
-
-For most use cases, use the built-in clock in react-chess-game:
-
-```tsx
-<ChessGame.Root timeControl={{ time: "5+3" }}>
-  <ChessGame.Clock.Display color="white" />
-  <ChessGame.Clock.Display color="black" />
-  <ChessGame.Board />
-</ChessGame.Root>
-```
-
-Use the standalone clock when you need:
-
-- A clock without a board (OTB play)
-- Custom game logic
-- Integration with other chess libraries
+[Sync with a server](?path=/story/packages-react-chess-clock-chessclock--server-sync) · [Try multiple periods](?path=/story/packages-react-chess-clock-chessclock--multi-period) · [Attach a board](?path=/docs/getting-started-quick-start--docs)

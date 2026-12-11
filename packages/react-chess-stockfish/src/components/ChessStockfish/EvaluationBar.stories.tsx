@@ -1,5 +1,7 @@
-import type { Meta, StoryObj } from "@storybook/react-vite";
 import React from "react";
+
+import type { Meta, StoryObj } from "@storybook/react-vite";
+
 import { ChessStockfish } from "./index";
 import {
   AnalysisRoot,
@@ -8,7 +10,6 @@ import {
   HorizontalEvalBar,
   EVAL_BAR_CLASS,
   HORIZONTAL_BAR_CLASS,
-  EVAL_BAR_CSS,
 } from "@story-helpers/stockfish";
 import { StoryHeader, StoryContainer, FEN_POSITIONS } from "@story-helpers";
 
@@ -16,7 +17,6 @@ const meta = {
   title: "Packages/react-chess-stockfish/EvaluationBar",
   component: ChessStockfish.EvaluationBar,
   tags: ["components", "evaluation", "bar"],
-  parameters: { layout: "centered" },
 } satisfies Meta<typeof ChessStockfish.EvaluationBar>;
 
 export default meta;
@@ -27,8 +27,8 @@ export const Vertical: Story = {
     <AnalysisRoot fen={FEN_POSITIONS.starting}>
       <StoryContainer>
         <StoryHeader
-          title="Vertical evaluation bar"
-          subtitle="White fills from bottom, black fills from top"
+          title="Read a vertical score"
+          subtitle="White’s share grows from the bottom. A nearly equal starting position fills about half the bar."
           fen={FEN_POSITIONS.starting}
         />
         <VerticalEvalBar showEvaluation className={EVAL_BAR_CLASS} />
@@ -43,8 +43,8 @@ export const Horizontal: Story = {
     <AnalysisRoot fen={FEN_POSITIONS.whiteWinning}>
       <StoryContainer className="w-story max-w-full">
         <StoryHeader
-          title="Horizontal evaluation bar"
-          subtitle="Same evaluation data in horizontal orientation"
+          title="Read a horizontal score"
+          subtitle="The light segment grows from the left. Compare its size with the positive score for White."
           fen={FEN_POSITIONS.whiteWinning}
         />
         <HorizontalEvalBar showEvaluation className={HORIZONTAL_BAR_CLASS} />
@@ -59,8 +59,8 @@ export const Perspective: Story = {
     <AnalysisRoot fen={FEN_POSITIONS.whiteWinning}>
       <StoryContainer className="w-story max-w-full">
         <StoryHeader
-          title="Perspective switch"
-          subtitle="Same eval value rendered from white and black perspectives"
+          title="Flip the perspective"
+          subtitle="Compare the two bars. The fill changes direction while the score and its sign stay the same."
           fen={FEN_POSITIONS.whiteWinning}
         />
         <div className="flex gap-7 items-center">
@@ -84,19 +84,33 @@ export const Perspective: Story = {
 };
 
 export const NoText: Story = {
-  render: () => (
-    <AnalysisRoot fen={FEN_POSITIONS.starting}>
-      <StoryContainer className="w-board-preview max-w-full">
-        <StoryHeader
-          title="Bar only"
-          subtitle="Fill animation without score label"
-          fen={FEN_POSITIONS.starting}
-        />
-        <VerticalEvalBar showEvaluation={false} className={EVAL_BAR_CLASS} />
-        <EngineStatus />
-      </StoryContainer>
-    </AnalysisRoot>
-  ),
+  render: () => {
+    const [visible, setVisible] = React.useState(false);
+    return (
+      <AnalysisRoot fen={FEN_POSITIONS.starting}>
+        <StoryContainer className="w-board-preview max-w-full">
+          <StoryHeader
+            title="Hide the numeric label"
+            subtitle="Toggle the score while keeping the same position and search."
+            fen={FEN_POSITIONS.starting}
+          />
+          <VerticalEvalBar
+            showEvaluation={visible}
+            className={EVAL_BAR_CLASS}
+          />
+          <label className="text-sm">
+            <input
+              type="checkbox"
+              checked={visible}
+              onChange={(e) => setVisible(e.target.checked)}
+            />{" "}
+            Show score
+          </label>
+          <EngineStatus />
+        </StoryContainer>
+      </AnalysisRoot>
+    );
+  },
 };
 
 export const AsChild: Story = {
@@ -104,15 +118,16 @@ export const AsChild: Story = {
     <AnalysisRoot fen={FEN_POSITIONS.starting}>
       <StoryContainer className="w-board-preview max-w-full">
         <StoryHeader
-          title="asChild pattern"
-          subtitle="Render the bar into a custom section element"
+          title="Choose a semantic wrapper"
+          subtitle="Inspect the named section. It receives the evaluation attributes and contains the fill and label."
           fen={FEN_POSITIONS.starting}
         />
-        <ChessStockfish.EvaluationBar asChild showEvaluation>
-          <section className={EVAL_BAR_CLASS}>
-            <style>{EVAL_BAR_CSS}</style>
-          </section>
-        </ChessStockfish.EvaluationBar>
+        <VerticalEvalBar asChild showEvaluation>
+          <section
+            aria-label="Position evaluation"
+            className={EVAL_BAR_CLASS}
+          />
+        </VerticalEvalBar>
         <EngineStatus />
       </StoryContainer>
     </AnalysisRoot>
@@ -124,8 +139,8 @@ export const MateScore: Story = {
     <AnalysisRoot fen={FEN_POSITIONS.mateIn3}>
       <StoryContainer className="w-board-preview max-w-full">
         <StoryHeader
-          title="Mate score display"
-          subtitle="Forced checkmate position shows #N notation"
+          title="Read a mate score"
+          subtitle="Black has mate in three. The bar favors Black while M3 reports the distance to mate."
           fen={FEN_POSITIONS.mateIn3}
         />
         <VerticalEvalBar showEvaluation className={EVAL_BAR_CLASS} />
@@ -140,8 +155,8 @@ export const WhiteWinning: Story = {
     <AnalysisRoot fen={FEN_POSITIONS.whiteWinning}>
       <StoryContainer className="w-story max-w-full">
         <StoryHeader
-          title="White winning position"
-          subtitle="Large positive evaluation"
+          title="Recognize a White advantage"
+          subtitle="Compare the positive pawn score with the length of the light segment."
           fen={FEN_POSITIONS.whiteWinning}
         />
         <HorizontalEvalBar showEvaluation className={HORIZONTAL_BAR_CLASS} />
@@ -156,8 +171,8 @@ export const BlackWinning: Story = {
     <AnalysisRoot fen={FEN_POSITIONS.blackWinning}>
       <StoryContainer className="w-story max-w-full">
         <StoryHeader
-          title="Black winning position"
-          subtitle="Large negative evaluation"
+          title="Recognize a Black advantage"
+          subtitle="Black can capture the queen on g6. Look for a negative score and a larger dark segment."
           fen={FEN_POSITIONS.blackWinning}
         />
         <HorizontalEvalBar showEvaluation className={HORIZONTAL_BAR_CLASS} />

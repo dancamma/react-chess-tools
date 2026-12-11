@@ -1,22 +1,17 @@
-import { Meta, Canvas } from "@storybook/addon-docs/blocks";
-import * as ChessGameStories from "../../packages/react-chess-game/src/components/ChessGame/ChessGame.stories";
+import { Meta } from "@storybook/addon-docs/blocks";
+import { Example, Reference } from "../../src/stories/Guide";
+import Game from "../../src/stories/examples/Game";
+import source from "../../src/stories/examples/Game.tsx?raw";
 
 <Meta title="Packages/react-chess-game/Overview" />
 
-# react-chess-game
+# ChessGame
 
-The core chess board component with move validation, sounds, and keyboard controls.
+Play both sides with click or drag. Make a few moves, select **Back** and then **Latest**. The move list and board share the same review cursor.
 
-## When to Use
-
-Use `react-chess-game` when you need:
-
-- A playable chess board with drag-and-drop
-- Legal move validation powered by chess.js
-- Sound effects for moves
-- Keyboard navigation for move history
-- Integrated chess clock for timed games
-- Theme customization
+<Example source={source} story="packages-react-chess-game-chessgame--default">
+  <Game />
+</Example>
 
 ## Installation
 
@@ -24,267 +19,140 @@ Use `react-chess-game` when you need:
 npm install @react-chess-tools/react-chess-game
 ```
 
-## Quick Start
+## ChessGame.Root
+
+<Reference
+  rows={[
+    [
+      "fen",
+      "string",
+      "Start from a FEN. Defaults to the standard position. Changing the value clears history. Invalid input logs an error and loads the starting position.",
+    ],
+    [
+      "orientation",
+      '"w" | "b"',
+      "Side at the bottom, initially White. Turn comes from the position.",
+    ],
+    [
+      "disabled",
+      "boolean",
+      "Defaults to false. Blocks board and programmatic moves. Pause the clock separately.",
+    ],
+    [
+      "timeControl",
+      "TimeControlConfig",
+      "Omit for an untimed game. Supply a time field to enable ChessGame.Clock.",
+    ],
+    [
+      "autoSwitchOnMove",
+      "boolean",
+      "Defaults to true. Set false to let players press Switch themselves.",
+    ],
+    [
+      "theme",
+      "PartialChessGameTheme",
+      "Override squares, highlights or move indicators.",
+    ],
+  ]}
+/>
+
+## ChessGame.Board
+
+Pass HTML attributes and a ref to the focusable container. Set `style={{ width: "100%", maxWidth: 480 }}` for a responsive board. Set `options={{ showNotation: false }}` to hide coordinates. The `options` prop accepts `ChessboardOptions` from react-chessboard v5. Nested styles merge. Functions and arrays replace the corresponding defaults. Use `deepMergeChessboardOptions(base, overrides)` to apply the same rules in a wrapper. To observe moves without replacing board handlers, read `gameEvent` in a child component.
+
+Use `promotionDialogLabel` and `promotionLabels` to localize the promotion menu. Focus moves to the first option, Tab cycles through choices and Escape cancels. Loading a new position or disabling play closes the dialog.
 
 ```tsx
-import { ChessGame } from "@react-chess-tools/react-chess-game";
-
-function App() {
-  return (
-    <ChessGame.Root>
-      <ChessGame.Board />
-      <ChessGame.Sounds />
-    </ChessGame.Root>
-  );
-}
+<ChessGame.Board
+  promotionDialogLabel="Scegli un pezzo"
+  promotionLabels={{ q: "Donna", r: "Torre", b: "Alfiere", n: "Cavallo" }}
+/>
 ```
 
-## Components
+[Try promotion](?path=/story/packages-react-chess-game-chessgame--promotion) with a pawn one square from the last rank. Press Escape and verify the pawn stays on a7. Try again and select a knight.
 
-### ChessGame.Root
+## Sounds and keyboard
 
-The context provider that manages game state. Wrap all other ChessGame components inside it.
+Place these parts next to the board. Neither renders a visible control.
 
-<table>
-  <thead>
-    <tr>
-      <th>Prop</th>
-      <th>Type</th>
-      <th>Default</th>
-      <th>Description</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td>
-        <code>fen</code>
-      </td>
-      <td>
-        <code>string</code>
-      </td>
-      <td>starting position</td>
-      <td>FEN string to load a position</td>
-    </tr>
-    <tr>
-      <td>
-        <code>orientation</code>
-      </td>
-      <td>
-        <code>"w" | "b"</code>
-      </td>
-      <td>
-        <code>"w"</code>
-      </td>
-      <td>Board orientation (white or black perspective)</td>
-    </tr>
-    <tr>
-      <td>
-        <code>timeControl</code>
-      </td>
-      <td>
-        <code>TimeControl</code>
-      </td>
-      <td>-</td>
-      <td>Clock configuration</td>
-    </tr>
-    <tr>
-      <td>
-        <code>autoSwitchOnMove</code>
-      </td>
-      <td>
-        <code>boolean</code>
-      </td>
-      <td>
-        <code>true</code>
-      </td>
-      <td>Auto-switch clock on move</td>
-    </tr>
-    <tr>
-      <td>
-        <code>theme</code>
-      </td>
-      <td>
-        <code>DeepPartial&lt;ChessGameTheme&gt;</code>
-      </td>
-      <td>default</td>
-      <td>Theme customization</td>
-    </tr>
-  </tbody>
-</table>
+- `ChessGame.Sounds` uses built-in clips. Override individual URLs with `sounds={{ move: "/audio/move.ogg" }}`. Other keys are `capture`, `check`, `checkmate`, `draw`, `timeout`, `castle`, `promotion` and `illegalMove`.
+- `ChessGame.KeyboardControls` listens while the board has focus. Left and Right step through moves, Up or Home jumps to the start, Down or End returns to live play, and F flips the board. Pass `containerRef` to scope shortcuts to a different region.
+- Add or override bindings with `controls={{ r: ({ methods }) => methods.goToStart() }}`. Editable fields ignore shortcuts.
 
-### ChessGame.Board
+[Try sounds](?path=/story/packages-react-chess-game-chessgame--with-sounds) · [Try custom shortcuts](?path=/story/packages-react-chess-game-chessgame--with-keyboard-controls)
 
-The visual chess board with pieces.
+## Game state and actions
 
-`ChessGame.Root disabled` blocks both board input and `methods.makeMove` while preserving the position. It does not change the clock; use the clock's pause/resume methods separately.
+Use `useChessGameContext()` in a descendant or `useChessGame(options)` for a standalone session. Both return the following values.
 
-The board accepts `promotionLabels` (a partial map with keys `q`, `r`, `n`, `b`) and `promotionDialogLabel` for localized accessible names. Promotion focuses the first choice, contains Tab/Shift+Tab inside the menu, cancels with Escape, and returns focus to the board. Disabling input or loading another position dismisses an open promotion.
+<Reference
+  rows={[
+    [
+      "game / info",
+      "Chess / GameInfo",
+      "Live chess.js instance and derived flags such as turn, isCheck, isDraw and isGameOver.",
+    ],
+    ["currentFen", "string", "Displayed position, including during review."],
+    [
+      "currentMoveIndex",
+      "number",
+      "Zero-based half-move index. The starting position is −1. currentPosition holds the corresponding SAN move when present.",
+    ],
+    [
+      "isLatestMove / isPlayable",
+      "boolean",
+      "Check both before offering move controls. History review and the ability to play are separate.",
+    ],
+    [
+      "orientation / positionId",
+      "Color / number",
+      "Board perspective and a counter incremented when a position is loaded.",
+    ],
+    [
+      "gameEvent",
+      "ChessGameEvent | null",
+      "Latest move-made, illegal-move or clock-timeout event. Use its id to distinguish repeated attempts.",
+    ],
+    [
+      "clock",
+      "UseChessClockReturn | null",
+      "Access times, status, timeout and clock methods in timed games.",
+    ],
+  ]}
+/>
 
-<table>
-  <thead>
-    <tr>
-      <th>Prop</th>
-      <th>Type</th>
-      <th>Default</th>
-      <th>Description</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td>
-        <code>options</code>
-      </td>
-      <td>
-        <code>BoardOptions</code>
-      </td>
-      <td>-</td>
-      <td>Additional board options</td>
-    </tr>
-    <tr>
-      <td>
-        <code>className</code>
-      </td>
-      <td>
-        <code>string</code>
-      </td>
-      <td>-</td>
-      <td>CSS class for styling</td>
-    </tr>
-    <tr>
-      <td>
-        <code>style</code>
-      </td>
-      <td>
-        <code>React.CSSProperties</code>
-      </td>
-      <td>-</td>
-      <td>Inline styles (use for sizing instead of boardWidth)</td>
-    </tr>
-  </tbody>
-</table>
+- `methods.makeMove("Nf3")` or `methods.makeMove({ from: "g1", to: "f3" })` returns whether the move was accepted.
+- `methods.setPosition(fen, "b")` loads a position with Black at the bottom. `methods.flipBoard()` reverses the perspective.
+- `methods.goToMove(index)`, `goToPreviousMove()`, `goToNextMove()`, `goToStart()` and `goToEnd()` move the cursor without discarding history.
 
-**Note:** For board sizing, use CSS (className, style, or a wrapper div) rather than a boardWidth prop. See [Core Concepts](?path=/docs/getting-started-core-concepts--docs) for best practices.
+## Respond to game events
 
-### ChessGame.Sounds
-
-Adds audio feedback for moves. No props required.
-
-### ChessGame.KeyboardControls
-
-Enables keyboard navigation.
-
-<table>
-  <thead>
-    <tr>
-      <th>Prop</th>
-      <th>Type</th>
-      <th>Default</th>
-      <th>Description</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td>
-        <code>controls</code>
-      </td>
-      <td>
-        <code>KeyboardControlsMap</code>
-      </td>
-      <td>defaults</td>
-      <td>Custom key mappings</td>
-    </tr>
-  </tbody>
-</table>
-
-### ChessGame.Clock (nested)
-
-Access clock components when `timeControl` is configured:
-
-- `ChessGame.Clock.Display` - Show time for a player
-- `ChessGame.Clock.PlayPause` - Toggle clock running
-- `ChessGame.Clock.Switch` - Switch active player
-- `ChessGame.Clock.Reset` - Reset clock
-
-## Hooks
-
-### useChessGame
-
-Create and manage game state outside of the component tree. This hook creates isolated state, unlike `useChessGameContext` which accesses shared state from a provider.
-
-```tsx
-import { useChessGame } from "@react-chess-tools/react-chess-game";
-
-function MyComponent() {
-  const { game, methods } = useChessGame();
-  const history = game.history();
-
-  return (
-    <div>
-      <p>Turn: {game.turn()}</p>
-      <button onClick={() => methods.makeMove("e4")}>Play e4</button>
-    </div>
-  );
-}
-```
-
-### useChessGameContext
-
-Access game state from child components.
+Read the latest event in a descendant. Narrow by `type` before reading event-specific fields. For example, render this component alongside `ChessGame.Board` to announce moves without replacing its input handlers.
 
 ```tsx
 import { useChessGameContext } from "@react-chess-tools/react-chess-game";
 
-function MoveHistory() {
-  const { game, methods } = useChessGameContext();
-  const history = game.history();
-
+export function MoveNotice() {
+  const { gameEvent } = useChessGameContext();
+  if (!gameEvent) return null;
+  const message =
+    gameEvent.type === "move-made"
+      ? gameEvent.move.san
+      : gameEvent.type === "clock-timeout"
+        ? gameEvent.player + " ran out of time"
+        : "Illegal move";
   return (
-    <ul>
-      {history.map((move, i) => (
-        <li key={i}>{move}</li>
-      ))}
-    </ul>
+    <p role="status" key={gameEvent.id}>
+      {message}
+    </p>
   );
 }
 ```
 
-## Theming
+## Timed games
 
-Customize the board appearance:
+`ChessGame.Clock.Display`, `PlayPause`, `Switch` and `Reset` use the root's clock. Display colors are `"white"` and `"black"`. Resetting the clock preserves the board. See [time controls](?path=/docs/packages-react-chess-clock-overview--docs) for configuration and units.
 
-```tsx
-import { themes, mergeTheme } from '@react-chess-tools/react-chess-game';
+Each accepted move normally switches the clock. For a physical-clock style interface, set `autoSwitchOnMove={false}` and render a [manual Switch button](?path=/story/packages-react-chess-game-chessgame--with-clock-controls). Keep the board and active player synchronized when resetting a match.
 
-// Use a preset
-<ChessGame.Root theme={themes.lichess}>
-  <ChessGame.Board />
-</ChessGame.Root>
-
-// Partial override
-<ChessGame.Root
-  theme={{
-    state: {
-      lastMove: 'rgba(147, 112, 219, 0.5)',
-    },
-  }}
->
-  <ChessGame.Board />
-</ChessGame.Root>
-```
-
-See [Theming](?path=/docs/packages-react-chess-game-theming--docs) for theme customization options.
-
-## Examples
-
-<Canvas of={ChessGameStories.Default} />
-
-## Dependencies
-
-- `chess.js` - Chess logic engine
-- `react-chessboard` - Board rendering
-- `@radix-ui/react-slot` - asChild pattern support
-
-## Peer Dependencies
-
-- `react` >= 18
-- `react-dom` >= 18
+[Build a blitz game](?path=/docs/getting-started-quick-start--docs) · [Sync server time](?path=/story/packages-react-chess-game-chessgame--with-server-controlled-clock) · [Style the board](?path=/docs/packages-react-chess-game-theming--docs)

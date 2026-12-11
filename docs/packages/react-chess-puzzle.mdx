@@ -1,303 +1,106 @@
-import { Meta, Canvas } from "@storybook/addon-docs/blocks";
-import * as PuzzleStories from "../../packages/react-chess-puzzle/src/components/ChessPuzzle/ChessPuzzle.stories";
+import { Meta } from "@storybook/addon-docs/blocks";
+import { Example, Reference } from "../../src/stories/Guide";
+import Tactic from "../../src/stories/examples/Tactic";
+import source from "../../src/stories/examples/Tactic.tsx?raw";
 
 <Meta title="Packages/react-chess-puzzle/Overview" />
 
-# react-chess-puzzle
+# ChessPuzzle
 
-Interactive chess puzzle component for building puzzle experiences.
+Find a forced mate in three. Select **Hint** once to see the piece, then again to reveal its destination. The opponent plays each reply automatically.
 
-## When to Use
-
-Use `react-chess-puzzle` when you need:
-
-- Interactive puzzle solving
-- Move validation against expected solution
-- Hint system for stuck players
-- Success/failure callbacks
-- Puzzle progression (multiple puzzles)
+<Example
+  source={source}
+  story="packages-react-chess-puzzle-chesspuzzle--example"
+>
+  <Tactic />
+</Example>
 
 ## Installation
 
 ```bash
-npm install @react-chess-tools/react-chess-puzzle
+npm install @react-chess-tools/react-chess-game @react-chess-tools/react-chess-puzzle
 ```
 
-Note: This package depends on `react-chess-game` and will use its components for board rendering.
+## Define a solution
 
-## Quick Start
-
-```tsx
-import { ChessPuzzle } from "@react-chess-tools/react-chess-puzzle";
-
-function App() {
-  const puzzle = {
-    fen: "r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4",
-    moves: ["h5f7"], // Solution: Qxf7#
-    makeFirstMove: false,
-  };
-
-  return (
-    <ChessPuzzle.Root puzzle={puzzle}>
-      <ChessPuzzle.Board />
-      <ChessPuzzle.Reset>Retry</ChessPuzzle.Reset>
-    </ChessPuzzle.Root>
-  );
-}
-```
-
-## Puzzle Format
+Pass a legal starting `fen` and a non-empty `moves` array. Include both sides in order and end on the solver's move. Use exact SAN, including check and mate suffixes, or coordinate notation such as `e7e8n` for promotion to a knight.
 
 ```tsx
-interface Puzzle {
-  // Starting position in FEN notation
-  fen: string;
+import type { Puzzle } from "@react-chess-tools/react-chess-puzzle";
 
-  // Expected move sequence in UCI format (e.g., "e2e4")
-  moves: string[];
-
-  // If true, opponent's first move plays automatically
-  makeFirstMove?: boolean;
-}
-```
-
-### Move Format
-
-Moves accept either **UCI** (from-square + to-square) or **SAN** (algebraic notation) — both are validated:
-
-- `e2e4` or `e4` - Pawn to e4
-- `g1f3` or `Nf3` - Knight to f3
-- `e7e8q` or `e8=Q` - Promotion to queen
-
-UCI is the canonical format used by chess databases and the Lichess puzzle API. SAN is accepted as well, making it easy to supply moves from `chess.js` or similar libraries.
-
-## Components
-
-### ChessPuzzle.Root
-
-The context provider that manages puzzle state.
-
-Use `disabled` to block moves and hints while preserving the current attempt. CPU replies are deferred until input is enabled again. `ChessPuzzle.Hint` is automatically disabled, and the context's `onHint()` also honors this setting.
-
-`Root.onHint={(level) => ...}` observes newly revealed hint levels (`"piece"` or `"move"`). Repeated requests at the final level and resetting the puzzle do not emit a hint notification.
-
-`movesPlayed` counts all accepted solution plies, including CPU replies and the final player move. Wrong moves do not increase it. An alternative checkmate accepted by `solveOnCheckmate` increases it by one, even if it completes the puzzle earlier than the canonical line.
-
-<table>
-  <thead>
-    <tr>
-      <th>Prop</th>
-      <th>Type</th>
-      <th>Default</th>
-      <th>Description</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td>
-        <code>puzzle</code>
-      </td>
-      <td>
-        <code>Puzzle</code>
-      </td>
-      <td>required</td>
-      <td>Puzzle configuration</td>
-    </tr>
-    <tr>
-      <td>
-        <code>onSolve</code>
-      </td>
-      <td>
-        <code>(puzzleContext: ChessPuzzleContextType) =&gt; void</code>
-      </td>
-      <td>-</td>
-      <td>Called when puzzle is solved (receives full puzzle context)</td>
-    </tr>
-    <tr>
-      <td>
-        <code>onFail</code>
-      </td>
-      <td>
-        <code>(puzzleContext: ChessPuzzleContextType) =&gt; void</code>
-      </td>
-      <td>-</td>
-      <td>Called on wrong move (receives full puzzle context)</td>
-    </tr>
-    <tr>
-      <td>
-        <code>solveOnCheckmate</code>
-      </td>
-      <td>
-        <code>boolean</code>
-      </td>
-      <td>
-        <code>true</code>
-      </td>
-      <td>Accept any checkmate as solution</td>
-    </tr>
-    <tr>
-      <td>
-        <code>theme</code>
-      </td>
-      <td>
-        <code>PartialChessPuzzleTheme</code>
-      </td>
-      <td>default</td>
-      <td>Theme customization</td>
-    </tr>
-  </tbody>
-</table>
-
-### ChessPuzzle.Board
-
-The visual chess board. Same props as `ChessGame.Board`.
-
-### ChessPuzzle.Reset
-
-Reset button component.
-
-<table>
-  <thead>
-    <tr>
-      <th>Prop</th>
-      <th>Type</th>
-      <th>Description</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td>
-        <code>puzzle</code>
-      </td>
-      <td>
-        <code>Puzzle</code>
-      </td>
-      <td>Load a different puzzle</td>
-    </tr>
-    <tr>
-      <td>
-        <code>onReset</code>
-      </td>
-      <td>
-        <code>() =&gt; void</code>
-      </td>
-      <td>Callback after reset</td>
-    </tr>
-    <tr>
-      <td>
-        <code>asChild</code>
-      </td>
-      <td>
-        <code>boolean</code>
-      </td>
-      <td>Use custom element</td>
-    </tr>
-  </tbody>
-</table>
-
-### ChessPuzzle.Hint
-
-Reveals the next correct move.
-
-<table>
-  <thead>
-    <tr>
-      <th>Prop</th>
-      <th>Type</th>
-      <th>Description</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td>
-        <code>asChild</code>
-      </td>
-      <td>
-        <code>boolean</code>
-      </td>
-      <td>Use custom element</td>
-    </tr>
-  </tbody>
-</table>
-
-## Hooks
-
-### useChessPuzzleContext
-
-Access puzzle state from child components.
-
-```tsx
-import { useChessPuzzleContext } from "@react-chess-tools/react-chess-puzzle";
-
-function PuzzleStatus() {
-  const { status, movesPlayed, totalMoves, isPlayerTurn, hint, nextMove } =
-    useChessPuzzleContext();
-
-  return (
-    <div>
-      {status === "solved" && <p>Puzzle solved!</p>}
-      {status === "failed" && <p>Wrong move - try again!</p>}
-      <p>
-        Progress: {movesPlayed} / {totalMoves}
-      </p>
-      {hint !== "none" && <p>Hint: {nextMove}</p>}
-    </div>
-  );
-}
-```
-
-## Using with ChessGame Components
-
-Since ChessPuzzle extends ChessGame, you can use ChessGame components inside:
-
-```tsx
-<ChessPuzzle.Root puzzle={puzzle}>
-  {/* Add sounds */}
-  <ChessGame.Sounds />
-
-  {/* Add keyboard controls */}
-  <ChessGame.KeyboardControls />
-
-  {/* The puzzle board */}
-  <ChessPuzzle.Board />
-
-  {/* Puzzle controls */}
-  <ChessPuzzle.Reset>Retry</ChessPuzzle.Reset>
-  <ChessPuzzle.Hint>Hint</ChessPuzzle.Hint>
-</ChessPuzzle.Root>
-```
-
-## Checkmate Behavior
-
-### solveOnCheckmate: true (default)
-
-Any checkmate move solves the puzzle, even if not in the expected sequence:
-
-```tsx
-// Puzzle expects Ra8#
-const puzzle = {
-  fen: "...",
-  moves: ["a7a8"],
+const puzzle: Puzzle = {
+  fen: "rnbqkbnr/pppppppp/8/8/8/5P2/PPPPP1PP/RNBQKBNR b KQkq - 0 1",
+  moves: ["e5", "g4", "Qh4#"],
 };
-
-// Player plays Qc8# instead - still counts as solved!
 ```
 
-### solveOnCheckmate: false
-
-Only the exact move sequence is accepted:
+Here the solver plays Black. Play **e5**, wait for **g4**, then finish with **Qh4#**. To let the computer open, set `makeFirstMove: true` and include that opening move in `moves`. The next example gives White the first move and asks the player to solve as Black.
 
 ```tsx
-<ChessPuzzle.Root puzzle={puzzle} solveOnCheckmate={false}>
-  <ChessPuzzle.Board />
-</ChessPuzzle.Root>
+import type { Puzzle } from "@react-chess-tools/react-chess-puzzle";
+
+const underpromotion: Puzzle = {
+  fen: "8/8/5R1p/8/3pb1P1/kpKp4/8/8 w - - 0 54",
+  makeFirstMove: true,
+  moves: ["c3d4", "d3d2", "d4c3", "d2d1n"],
+};
 ```
 
-## Examples
+The computer plays **Kxd4**. Advance the d-pawn, wait for **Kc3** and promote to a knight with check. A puzzle can end on a specified move even when the game continues.
 
-<Canvas of={PuzzleStories.Example} />
+## ChessPuzzle.Root
 
-## Dependencies
+<Reference
+  rows={[
+    [
+      "puzzle",
+      "Puzzle",
+      "Required. Changing the puzzle loads the new position and resets progress.",
+    ],
+    [
+      "disabled",
+      "boolean",
+      "Defaults to false. Blocks input, hints and automatic replies while true.",
+    ],
+    [
+      "solveOnCheckmate",
+      "boolean",
+      "True accepts any checkmate. Use false when the learner must reproduce a specific line.",
+    ],
+    [
+      "onHint",
+      '(hint: "piece" | "move") => void',
+      "Called as the hint advances.",
+    ],
+    [
+      "onSolve / onFail",
+      "(context: ChessPuzzleContextType) => void",
+      "Record the completed attempt or offer a retry. A legal move outside the accepted line fails the attempt.",
+    ],
+    [
+      "theme",
+      "PartialChessPuzzleTheme",
+      "Game colors plus puzzle.success, puzzle.failure and puzzle.hint.",
+    ],
+  ]}
+/>
 
-- `react-chess-game` - Core game functionality
-- `chess.js` - Chess logic engine
+In the two examples below, both **Qc8#** and **Rb8#** mate. The stored move is `b6b8`. With `solveOnCheckmate={false}`, Qc8# ends the attempt with `failed`. Select **Retry** before playing Rb8#.
+
+[Compare alternative mates](?path=/story/packages-react-chess-puzzle-chesspuzzle--multi-mate-puzzle) · [Require the exact move](?path=/story/packages-react-chess-puzzle-chesspuzzle--multi-mate-puzzle-strict)
+
+## Board and controls
+
+- `ChessPuzzle.Board` accepts [Game board props](?path=/docs/packages-react-chess-game-overview--docs) and adds feedback squares. The puzzle root already provides a game. Place `ChessGame.Sounds` or `ChessGame.KeyboardControls` alongside the puzzle board.
+- `ChessPuzzle.Hint` appears during `not-started` and `in-progress`. Hints progress from `none` to `piece` to `move`.
+- `ChessPuzzle.Reset` appears after `failed` or `solved`. Pass a new `puzzle` for a Next button. `onReset` receives the previous context.
+- Both controls support `asChild`, ordinary button attributes and `showOn`, an array of statuses that determines visibility.
+
+## Track progress
+
+`useChessPuzzleContext()` exposes `puzzle`, `status` (also `puzzleState`), `hint`, `disabled`, `isPlayerTurn` and `nextMove`. Keep `nextMove` out of learner-facing progress text. `movesPlayed` and `totalMoves` count individual moves by both sides.
+
+Use `onHint()` to request a hint, `resetPuzzle()` to retry the active line, or `changePuzzle(next)` to load another one.
+
+[Try underpromotion](?path=/story/packages-react-chess-puzzle-chesspuzzle--underpromotion) · [Style puzzle feedback](?path=/docs/packages-react-chess-puzzle-theming--docs)

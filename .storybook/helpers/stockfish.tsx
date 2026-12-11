@@ -4,6 +4,8 @@ import {
   ChessStockfish,
   useStockfish,
 } from "@react-chess-tools/react-chess-stockfish";
+
+import { Button } from "../components/ui/button";
 import {
   FAIRY_STOCKFISH_WORKER_PATH,
   STOCKFISH_WORKER_PATH,
@@ -126,12 +128,12 @@ export const ENGINE_LINES_CSS = `
     font-weight: 700;
   }
 
+  [data-pv-rank][role="button"] { cursor:pointer; }
+  [data-pv-rank][role="button"]:is(:hover,:focus-visible) {background:#dcece3;}
   [data-moves] {
     color: #2e2e2e;
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap:anywhere;
   }
 
   [data-pv-rank="1"] {
@@ -163,6 +165,7 @@ export function AnalysisRoot({ workerOptions, ...props }: RootProps) {
         ...workerOptions,
       }}
       {...props}
+      config={{ depth: 14, ...props.config }}
     />
   );
 }
@@ -176,6 +179,7 @@ export function FairyAnalysisRoot({ workerOptions, ...props }: RootProps) {
         ...workerOptions,
       }}
       {...props}
+      config={{ depth: 14, ...props.config }}
     />
   );
 }
@@ -184,33 +188,27 @@ export function EngineStatus() {
   const { info, methods } = useStockfish();
   const bestMove = methods.getBestMove();
 
-  const statusDisplay = () => {
-    if (info.status === "initializing") {
-      return <span className="text-warn">initializing...</span>;
-    }
-    if (info.status === "error") {
-      return <span className="text-danger">error</span>;
-    }
-    if (info.isEngineThinking) {
-      return <span className="text-success">thinking</span>;
-    }
-    return <span className="text-text-muted">ready</span>;
-  };
-
+  if (info.error)
+    return (
+      <p role="alert" className="text-sm break-all text-danger-text">
+        {info.error.message}
+      </p>
+    );
   return (
-    <div className="font-mono text-size-xs text-text-secondary flex flex-col gap-1">
-      <div className="flex gap-3">
-        <span>depth: {info.depth}</span>
-        <span>status: {statusDisplay()}</span>
-      </div>
-      {info.status === "initializing" && (
-        <span className="text-text-muted">Engine loading...</span>
-      )}
-      {bestMove && (
-        <span>
-          best: <span className="text-text font-semibold">{bestMove.san}</span>
-        </span>
-      )}
+    <div className="grid gap-3 justify-items-center text-center text-size-sm">
+      <p className="font-mono">
+        {info.status} · depth {info.depth}
+        {bestMove && " · best " + bestMove.san}
+      </p>
+      <Button
+        variant="outline"
+        disabled={info.status === "initializing"}
+        onClick={
+          info.isEngineThinking ? methods.stopAnalysis : methods.startAnalysis
+        }
+      >
+        {info.isEngineThinking ? "Stop search" : "Run again"}
+      </Button>
     </div>
   );
 }

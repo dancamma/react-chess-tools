@@ -21,6 +21,7 @@ export {
   ClockPairContainer,
   // Constants
   FEN_POSITIONS,
+  PUZZLES,
   POSITION_WITH_MOVE,
   STOCKFISH_WORKER_PATH,
   FAIRY_STOCKFISH_WORKER_PATH,
@@ -39,3 +40,5 @@ export {
   EVAL_BAR_CLASS,
   HORIZONTAL_BAR_CLASS,
 } from "./stockfish";
+
+export { gameThemeCode, puzzleThemeCode } from "../recipes/board";

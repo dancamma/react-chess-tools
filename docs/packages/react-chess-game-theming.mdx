@@ -1,326 +1,97 @@
 import { Meta, ColorPalette, ColorItem } from "@storybook/addon-docs/blocks";
+import { defaultGameTheme } from "@react-chess-tools/react-chess-game";
+import { Reference } from "../../src/stories/Guide";
 
 <Meta title="Packages/react-chess-game/Theming" />
 
-# Game Theming
+# Game theming
 
-Customize the appearance of the chess board with the theme system.
+[Open the color playground](?path=/story/packages-react-chess-game-theming-playground--playground) to tune every square and highlight. Move the queen from h5 to f7 to see checkmate.
 
-## How Theming Works
-
-The theme system uses **deep partial objects** - you only specify the properties you want to change, and defaults are used for the rest.
-
-## Quick Start
+## Extend a preset
 
 ```tsx
-import { ChessGame, themes } from "@react-chess-tools/react-chess-game";
+import {
+  ChessGame,
+  themes,
+  mergeThemeWith,
+  type PartialChessGameTheme,
+} from "@react-chess-tools/react-chess-game";
 
-// Use a preset theme
-function App() {
+const overrides: PartialChessGameTheme = {
+  board: {
+    lightSquare: { backgroundColor: "#f4edd7" },
+    darkSquare: { backgroundColor: "#689486" },
+  },
+  state: { lastMove: "rgba(255,195,63,0.64)" },
+};
+
+export default function App() {
   return (
-    <ChessGame.Root theme={themes.lichess}>
-      <ChessGame.Board />
+    <ChessGame.Root theme={mergeThemeWith(themes.lichess, overrides)}>
+      <ChessGame.Board style={{ maxWidth: 480 }} />
     </ChessGame.Root>
   );
 }
 ```
 
-## Theme Structure
+`mergeTheme(overrides)` merges onto `defaultGameTheme`. `mergeThemeWith(base, overrides)` uses any complete `ChessGameTheme` as the base. Inside the root, `useChessGameTheme()` returns the resolved values for custom controls.
 
-```tsx
-interface ChessGameTheme {
-  board: {
-    lightSquare: React.CSSProperties;
-    darkSquare: React.CSSProperties;
-  };
-  state: {
-    lastMove: string; // Background color string
-    check: string; // Background color string
-    activeSquare: string; // Background color string
-    dropSquare: React.CSSProperties; // Full CSS properties
-  };
-  indicators: {
-    move: string; // Color used in radial-gradient
-    capture: string; // Color used in radial-gradient
-  };
-}
-```
+## Theme properties
 
-## Theme Properties
-
-<table>
-  <thead>
-    <tr>
-      <th>Property</th>
-      <th>Description</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td>
-        <code>board.lightSquare</code>
-      </td>
-      <td>Style for light squares</td>
-    </tr>
-    <tr>
-      <td>
-        <code>board.darkSquare</code>
-      </td>
-      <td>Style for dark squares</td>
-    </tr>
-    <tr>
-      <td>
-        <code>state.lastMove</code>
-      </td>
-      <td>Highlight for last move</td>
-    </tr>
-    <tr>
-      <td>
-        <code>state.check</code>
-      </td>
-      <td>Highlight for king in check</td>
-    </tr>
-    <tr>
-      <td>
-        <code>state.activeSquare</code>
-      </td>
-      <td>Highlight for selected piece square</td>
-    </tr>
-    <tr>
-      <td>
-        <code>state.dropSquare</code>
-      </td>
-      <td>Highlight for valid drop square</td>
-    </tr>
-    <tr>
-      <td>
-        <code>indicators.move</code>
-      </td>
-      <td>Small circle indicator for legal moves</td>
-    </tr>
-    <tr>
-      <td>
-        <code>indicators.capture</code>
-      </td>
-      <td>Ring indicator for captures</td>
-    </tr>
-  </tbody>
-</table>
-
-## Using Themes
-
-### Apply Full Theme
-
-```tsx
-import { themes } from "@react-chess-tools/react-chess-game";
-
-<ChessGame.Root theme={themes.lichess}>
-  <ChessGame.Board />
-</ChessGame.Root>;
-```
-
-### Partial Override
-
-Override only specific properties:
-
-```tsx
-<ChessGame.Root
-  theme={{
-    state: {
-      lastMove: "rgba(147, 112, 219, 0.5)", // Purple last move
-      check: "rgba(255, 165, 0, 0.6)", // Orange check
-    },
-  }}
->
-  <ChessGame.Board />
-</ChessGame.Root>
-```
-
-### Merge with Preset
-
-Combine a preset with custom overrides:
-
-```tsx
-import { themes, mergeThemeWith } from "@react-chess-tools/react-chess-game";
-
-const customTheme = mergeThemeWith(themes.lichess, {
-  board: {
-    lightSquare: { backgroundColor: "#f0d9b5" },
-  },
-});
-
-<ChessGame.Root theme={customTheme}>
-  <ChessGame.Board />
-</ChessGame.Root>;
-```
-
-## Available Presets
-
-<table>
-  <thead>
-    <tr>
-      <th>Preset</th>
-      <th>Description</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td>
-        <code>themes.default</code>
-      </td>
-      <td>Classic brown board</td>
-    </tr>
-    <tr>
-      <td>
-        <code>themes.lichess</code>
-      </td>
-      <td>Green highlights, Lichess style</td>
-    </tr>
-    <tr>
-      <td>
-        <code>themes.chessCom</code>
-      </td>
-      <td>Green board, yellow highlights</td>
-    </tr>
-  </tbody>
-</table>
-
-See [Preset Gallery](?path=/story/theming-theme-builder--preset-comparer) for visual comparison.
-
-## Color Values
-
-Theme properties accept different value types depending on their category:
-
-```tsx
-// State fields accept color strings (used as backgroundColor)
-lastMove: 'rgba(255, 255, 0, 0.5)'
-check: 'red'
-activeSquare: 'rgba(0, 128, 255, 0.4)'
-
-// dropSquare accepts full CSSProperties
-dropSquare: {
-  backgroundColor: 'rgba(255, 255, 0, 0.5)',
-  borderRadius: '4px',
-}
-
-// Board squares accept CSSProperties
-lightSquare: { backgroundColor: '#f0d9b5' }
-darkSquare: { backgroundColor: '#b58863' }
-
-// Indicator fields accept color strings (used in radial-gradient)
-move: 'rgba(0, 0, 0, 0.25)'
-capture: 'rgba(0, 0, 0, 0.25)'
-```
-
-## Default Theme Colors
-
-<ColorPalette>
-  <ColorItem
-    title="Board Colors"
-    subtitle="Classic brown board"
-    colors={{
-      LightSquare: "#f0d9b5",
-      DarkSquare: "#b58863",
-    }}
-  />
-  <ColorItem
-    title="State Colors"
-    subtitle="Game state highlights"
-    colors={{
-      LastMove: "rgba(255, 255, 0, 0.4)",
-      Check: "rgba(255, 0, 0, 0.6)",
-      ActiveSquare: "rgba(255, 255, 0, 0.4)",
-    }}
-  />
-  <ColorItem
-    title="Indicator Colors"
-    subtitle="Move and capture indicators"
-    colors={{
-      Move: "rgba(0, 0, 0, 0.25)",
-      Capture: "rgba(0, 0, 0, 0.25)",
-    }}
-  />
-</ColorPalette>
-
-## CSS Custom Properties
-
-The board component also supports CSS styling through className and style props:
-
-```tsx
-<ChessGame.Board
-  className="rounded-lg shadow-xl"
-  style={{ border: "2px solid #333" }}
+<Reference
+  rows={[
+    [
+      "board.lightSquare / darkSquare",
+      "CSSProperties",
+      "Set backgroundColor or another square style.",
+    ],
+    ["state.lastMove", "string", "Highlight the origin and destination."],
+    ["state.activeSquare", "string", "Mark the selected piece."],
+    ["state.check", "string", "Highlight the king under attack."],
+    ["state.dropSquare", "CSSProperties", "Style the drag target."],
+    [
+      "indicators.move / capture",
+      "string",
+      "Color of legal move dots and capture rings.",
+    ],
+  ]}
 />
-```
 
-This applies to the board container, not individual squares. Use the theme for square-level customization.
+<div className="guide-swatches">
+  <ColorPalette>
+    <ColorItem
+      title="Board"
+      subtitle="Default squares"
+      colors={{
+        Light: defaultGameTheme.board.lightSquare.backgroundColor,
+        Dark: defaultGameTheme.board.darkSquare.backgroundColor,
+      }}
+    />
+    <ColorItem
+      title="State"
+      subtitle="Default highlights"
+      colors={{
+        LastMove: defaultGameTheme.state.lastMove,
+        Active: defaultGameTheme.state.activeSquare,
+        Check: defaultGameTheme.state.check,
+        Drop: defaultGameTheme.state.dropSquare.backgroundColor,
+      }}
+    />
+    <ColorItem
+      title="Indicators"
+      subtitle="Legal destinations"
+      colors={defaultGameTheme.indicators}
+    />
+  </ColorPalette>
+</div>
 
-## Creating Custom Themes
+## Check the result on a board
 
-Define reusable theme configurations:
+Select the queen on h5 in the playground. Check that empty destinations and captures look distinct on both square colors. Play **Qxf7#** and check whether you can still see the king, the check highlight and the last move. Use **Restart** to restore the position and initial palette.
 
-```tsx
-import {
-  themes,
-  mergeThemeWith,
-  type DeepPartial,
-  type ChessGameTheme,
-} from "@react-chess-tools/react-chess-game";
+## Use CSS variables
 
-// Define your theme variants
-const myThemes: Record<string, DeepPartial<ChessGameTheme>> = {
-  dark: mergeThemeWith(themes.default, {
-    board: {
-      lightSquare: { backgroundColor: "#769656" },
-      darkSquare: { backgroundColor: "#4a6741" },
-    },
-    state: {
-      lastMove: "rgba(255, 255, 255, 0.3)",
-    },
-  }),
+Color strings accept CSS values such as `"var(--board-dark)"`. Define the variable on an ancestor of the board so the square can inherit it. Keep layout styles such as width on `ChessGame.Board` or a wrapper.
 
-  ocean: {
-    board: {
-      lightSquare: { backgroundColor: "#e8f4f8" },
-      darkSquare: { backgroundColor: "#5da4c8" },
-    },
-    state: {
-      lastMove: "rgba(0, 100, 200, 0.4)",
-      check: "rgba(255, 50, 50, 0.6)",
-    },
-  },
-};
-
-// Use in your app
-<ChessGame.Root theme={myThemes.dark}>
-  <ChessGame.Board />
-</ChessGame.Root>;
-```
-
-## TypeScript Support
-
-All theme types are exported:
-
-```typescript
-import type {
-  ChessGameTheme,
-  DeepPartial,
-} from "@react-chess-tools/react-chess-game";
-```
-
-## Cross-Package Theming
-
-Both `react-chess-game` and `react-chess-puzzle` support the same theme system:
-
-```tsx
-// Works in both packages
-<ChessGame.Root theme={myTheme}>
-  <ChessGame.Board />
-</ChessGame.Root>
-
-<ChessPuzzle.Root puzzle={puzzle} theme={myTheme}>
-  <ChessPuzzle.Board />
-</ChessPuzzle.Root>
-```
-
-For puzzle-specific theming options (success, failure, hint colors), see [Puzzle Theming](/docs/packages-react-chess-puzzle-theming--docs).
+[Switch presets live](?path=/docs/theming-overview--docs) · [Add puzzle feedback](?path=/docs/packages-react-chess-puzzle-theming--docs)

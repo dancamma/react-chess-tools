@@ -1,74 +1,107 @@
 import { Meta } from "@storybook/addon-docs/blocks";
+import { Reference } from "../../src/stories/Guide";
 
 <Meta title="Getting Started/Installation" />
 
 # Installation
 
-## Requirements
+Choose the smallest set of packages for your app. All five work together in a React 19 project with React DOM 19 and include TypeScript declarations.
 
-- React 18 or 19
-- React DOM 18 or 19
+## Choose a package
 
-## Install Packages
+<Reference
+  headings={["Package", "Peers", "Use case"]}
+  rows={[
+    [
+      "Game",
+      "React + React DOM 19",
+      "Playable boards and integrated clocks. Clock is installed as a dependency.",
+    ],
+    [
+      "Puzzle",
+      "React + React DOM 19",
+      "Install Game 2.2 or compatible 2.x alongside Puzzle.",
+    ],
+    ["Clock", "React ≥16.14", "Standalone timers. Only React is a peer."],
+    [
+      "Stockfish",
+      "React + React DOM ≥18",
+      "Analysis requires a separately hosted worker.",
+    ],
+    [
+      "Bot",
+      "React + React DOM 19",
+      "Use Game ^2.1.0 and Stockfish ^2.0.2. Bot and analysis can share the same static files.",
+    ],
+  ]}
+/>
 
-Install only the packages you need:
-
-### Chess Game
-
-The core board component with move validation, sounds, and keyboard controls.
+### Board or timed game
 
 ```bash
 npm install @react-chess-tools/react-chess-game
 ```
 
-```bash
-yarn add @react-chess-tools/react-chess-game
-```
+### Tactics trainer
 
 ```bash
-pnpm add @react-chess-tools/react-chess-game
+npm install @react-chess-tools/react-chess-game @react-chess-tools/react-chess-puzzle
 ```
 
-### Chess Puzzle
-
-For building puzzle experiences. Depends on `react-chess-game`.
-
-```bash
-npm install @react-chess-tools/react-chess-puzzle
-```
-
-### Chess Clock
-
-Standalone clock component with multiple timing methods.
+### Standalone timer
 
 ```bash
 npm install @react-chess-tools/react-chess-clock
 ```
 
-### Chess Stockfish
-
-Stockfish engine integration with evaluation bar and PV lines.
+### Position analysis
 
 ```bash
 npm install @react-chess-tools/react-chess-stockfish
 ```
 
-## Stockfish Setup
+### Engine opponent
 
-The Stockfish package requires the Stockfish WebAssembly files. Download them and place in your public directory:
-
+```bash
+npm install @react-chess-tools/react-chess-game @react-chess-tools/react-chess-stockfish @react-chess-tools/react-chess-bot
 ```
+
+## Match the examples
+
+The examples use the automatic JSX runtime. Paste a complete example into `App.tsx` in a React project. For a JavaScript project, remove type annotations and type-only imports. The Storybook layout, typography and button styles belong to the demos. Style your own controls with `className`, `style` or `asChild`.
+
+## Serve the engine
+
+Skip this section for boards, clocks and puzzles. Both engine packages expect a browser worker. For the setup used in this Storybook, copy the matching files from [the project's public directory](https://github.com/dancamma/react-chess-tools/tree/main/.storybook/public) into your app's static directory, preserving the folder names.
+
+```text
 public/
-├── stockfish.js
-└── stockfish.wasm
+  stockfish/
+    stockfish.js
+    stockfish.wasm
+  fairy-stockfish/
+    worker.js
+    stockfish.js
+    stockfish.worker.js
+    stockfish.wasm
 ```
 
-You can download these files from the [Stockfish.js releases](https://github.com/nmrugg/stockfish.js/releases).
+Use `workerPath: "/stockfish/stockfish.js"` for the standard engine. For bot levels 1–3, use `workerPath: "/fairy-stockfish/worker.js"` and `engineType: "fairy-stockfish"`. Include any deployment base path in the URL.
 
-## Peer Dependencies
+The included Fairy worker needs `SharedArrayBuffer`. Serve the app over HTTPS or localhost with these response headers, then check `window.crossOriginIsolated` in the browser.
 
-All packages have `react` and `react-dom` as peer dependencies. Make sure these are installed in your project.
+```http
+Cross-Origin-Opener-Policy: same-origin
+Cross-Origin-Embedder-Policy: require-corp
+```
 
-## Next Steps
+Check the setup with the [standard engine](?path=/story/packages-react-chess-stockfish-chessstockfish--stockfish-classic-engine) and [Fairy-Stockfish](?path=/story/packages-react-chess-stockfish-chessstockfish--fairy-stockfish-classic-chess) examples. Copy **Starter code** into your app and confirm that the candidate lines fill in. If only the standard engine works, check the isolation headers on your HTML document and worker responses.
 
-- [Quick Start](?path=/docs/getting-started-quick-start--docs) - Build your first application
+## Troubleshooting
+
+- **Board has no width** — give its parent a width. In a grid, try `minmax(0, 1fr)` and set `maxWidth` on the board.
+- **Missing provider** — move the hook into a child of its root. If you already did, run `npm ls @react-chess-tools/react-chess-game` and check for duplicate copies.
+- **Engine stays on initializing** — check the worker and WASM requests in Network. A response containing your app's HTML usually means a missing file or a rewrite. Serve the binary as `application/wasm`.
+- **Server rendering** — mount interactive boards and workers in a client component. In a React Server Components app, put `"use client"` above the imports.
+
+[Build a timed board](?path=/docs/getting-started-quick-start--docs) or [connect an engine](?path=/docs/packages-react-chess-stockfish-overview--docs).

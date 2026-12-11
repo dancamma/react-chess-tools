@@ -3,7 +3,12 @@ import React, { useState, useCallback } from "react";
 import { ChessGame } from "./index";
 import { defaultGameTheme, themes } from "../../theme";
 import type { ChessGameTheme } from "../../theme/types";
-import { ColorInput, copyToClipboard, FEN_POSITIONS } from "@story-helpers";
+import {
+  gameThemeCode,
+  ColorInput,
+  copyToClipboard,
+  FEN_POSITIONS,
+} from "@story-helpers";
 
 const meta: Meta<typeof ChessGame.Root> = {
   title: "Packages/react-chess-game/Theming/Playground",
@@ -11,7 +16,7 @@ const meta: Meta<typeof ChessGame.Root> = {
   tags: ["theme"],
   decorators: [
     (Story) => (
-      <div className="max-w-story-xl">
+      <div className="max-w-story-xl mx-auto">
         <Story />
       </div>
     ),
@@ -85,7 +90,7 @@ export const Playground = () => {
     });
   }, []);
 
-  const themeCode = `const myTheme: ChessGameTheme = ${JSON.stringify(theme, null, 2)};`;
+  const themeCode = gameThemeCode("default", theme);
 
   const copyTheme = async () => {
     const success = await copyToClipboard(themeCode);
@@ -119,7 +124,7 @@ export const Playground = () => {
   return (
     <div className="flex flex-col gap-6">
       {/* Top row: Preview + Controls */}
-      <div className="flex gap-6 items-start">
+      <div className="theme-editor">
         {/* Preview */}
         <div className="flex flex-col gap-2">
           <h3 className="text-size-sm font-semibold text-text">Preview</h3>
@@ -127,7 +132,8 @@ export const Playground = () => {
             <ChessGame.Board />
           </ChessGame.Root>
           <p className="text-size-xs text-text-muted">
-            Click a piece to see move indicators
+            Select the queen on h5. Play Qxf7# to see the last move and the king
+            in check. Restart to try another palette.
           </p>
         </div>
 

@@ -303,8 +303,9 @@ export class StockfishEngine {
 
     const currentState = this.engineState;
 
-    // Deduplicate: skip if FEN and config are the same
+    // A rejected FEN leaves the previous search active. Restoring it must clear the error.
     if (
+      !this.mutableState.error &&
       this.currentFen === fen &&
       currentState.type === "analyzing" &&
       configCompareEqual(this.mutableState.config, config)
