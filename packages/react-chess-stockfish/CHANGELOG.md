@@ -1,5 +1,11 @@
 # @react-chess-tools/react-chess-stockfish
 
+## 2.0.3
+
+### Patch Changes
+
+- ffa2930: Preserve puzzle hint colors under legal move indicators, avoid circular imports in puzzle controls, and recover when restoring an active Stockfish position after an invalid FEN.
+
 ## 2.0.2
 
 ### Patch Changes
