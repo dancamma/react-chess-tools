@@ -1,6 +1,6 @@
 {
   "name": "@react-chess-tools/react-chess-history",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Stream and download player games from Chess.com and Lichess in the browser or on the server.",
   "type": "module",
   "exports": {
