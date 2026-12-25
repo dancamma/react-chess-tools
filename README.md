@@ -11,7 +11,7 @@
 
 ## Overview
 
-**react-chess-tools** is a monorepo containing React components for building chess applications. Built on top of React 19, [react-chessboard](https://github.com/Clariity/react-chessboard) v5, and [chess.js](https://github.com/jhlywa/chess.js), it provides ready-to-use, customizable components for boards, puzzles, clocks, engine analysis, and browser-based bots.
+**react-chess-tools** is a monorepo containing React components for building chess applications. Built on top of React 19, [react-chessboard](https://github.com/Clariity/react-chessboard) v5, and [chess.js](https://github.com/jhlywa/chess.js), it provides ready-to-use, customizable components for boards, puzzles, clocks, engine analysis, and browser-based bots. The standalone History package downloads player games in the browser or on a server without React.
 
 ## Packages
 
@@ -102,6 +102,7 @@ import { streamGames } from "@react-chess-tools/react-chess-history";
 for await (const game of streamGames({
   provider: "lichess",
   username: "thibault",
+  limit: 5,
 })) {
   if (game.pgn && game.variant === "standard") {
     console.log(game.url, game.pgn);
@@ -109,7 +110,7 @@ for await (const game of streamGames({
 }
 ```
 
-Use `provider: "chess.com"` for Chess.com archives. See the [History guide](packages/react-chess-history/README.md) for cancellation, PGN downloads and extracting positions for engine analysis.
+Remove `limit` for the whole history. Use `provider: "chess.com"` for Chess.com archives. See the [History API and examples](packages/react-chess-history/README.md), [save a PGN in Storybook](https://react-chess-tools.vercel.app/?path=/story/packages-react-chess-history-history--download) or [review a move with Stockfish](https://react-chess-tools.vercel.app/?path=/docs/packages-react-chess-history-analyze-games--docs).
 
 ### Chess Game
 

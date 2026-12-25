@@ -1,0 +1,113 @@
+import { Meta } from "@storybook/addon-docs/blocks";
+import { Example } from "../../src/stories/Guide";
+import HistoryReview from "../../src/stories/examples/HistoryReview";
+import source from "../../src/stories/examples/HistoryReview.tsx?raw";
+
+<Meta title="Packages/react-chess-history/Analyze games" />
+
+# Review a player's moves
+
+In the sample game `1. f3 e5 2. g4 Qh4#`, Alice played White. Compare **Before g4** with **After g4**. The move f3 opened the h4–e1 diagonal. After g4, White can no longer block a queen check with g3. Stockfish should find **Qh4#** for Black.
+
+<Example source={source} story="packages-react-chess-history-history--review">
+  <HistoryReview />
+</Example>
+
+The example uses a local PGN and a browser worker. It makes no requests to Chess.com or Lichess. Select **Show code** to see how the position is passed to the board and engine. The suggested move before `g4` can vary as the search deepens.
+
+## 1. Read the player's games
+
+For a server-side import or a browser queue, start with the history package and chess.js. The downloader supplies notation. chess.js reconstructs the positions.
+
+```bash
+npm install @react-chess-tools/react-chess-history chess.js
+```
+
+This example reads five games. Use the player's handle on the selected platform. Remove `limit` to cover the full history. Keep each game's original half-move number so you can link a finding back to the right turn.
+
+```ts
+import { Chess } from "chess.js";
+import {
+  streamGames,
+  type GameHistoryOptions,
+} from "@react-chess-tools/react-chess-history";
+
+async function* playerPositions(options: GameHistoryOptions) {
+  const username = options.username.trim().toLowerCase();
+  for await (const game of streamGames(options)) {
+    if (game.variant !== "standard" || !game.pgn) continue;
+    const board = new Chess();
+    try {
+      board.loadPgn(game.pgn);
+    } catch (error) {
+      console.warn("Could not parse", game.url, error);
+      continue;
+    }
+    const moves = board.history({ verbose: true });
+    for (const [index, move] of moves.entries()) {
+      const player = move.color === "w" ? game.white : game.black;
+      if (player?.toLowerCase() !== username) continue;
+      yield {
+        url: game.url,
+        ply: index + 1,
+        color: move.color,
+        before: move.before,
+        played: move.lan,
+        after: move.after,
+      };
+    }
+  }
+}
+
+for await (const job of playerPositions({
+  provider: "chess.com",
+  username: "erik",
+  limit: 5,
+})) {
+  console.log(job);
+}
+```
+
+For Alice, the sample yields `f2f3` at ply 1 and `g2g4` at ply 3. For Bob, it yields `e7e5` at ply 2 and `d8h4` at ply 4. Checking the move color also handles games that start from a custom position with Black to move.
+
+## 2. Compare two positions
+
+- **Before** is the FEN where the player made a decision. Ask the engine for its best continuation.
+- **Played** is the actual move in coordinate notation. Compare this with the engine move's `uci`. Use SAN such as `g4` when displaying the move.
+- **After** is the FEN where the opponent can respond. Analyze it with the same engine and search settings.
+
+For a React review screen like the one above, install the board and engine packages and [serve the Stockfish worker and WASM files](?path=/docs/getting-started-installation--docs).
+
+```bash
+npm install react react-dom @react-chess-tools/react-chess-game @react-chess-tools/react-chess-stockfish
+```
+
+Pass a selected position to both roots. Changing the FEN reuses the worker. Wait for a comparable search depth on each position and handle terminal positions such as checkmate separately. On the server, feed the same FENs to your backend engine or queue.
+
+## 3. Measure a change in evaluation
+
+Two moves can be equally good. To estimate the cost of the played move, compare evaluations from the player's perspective. This helper expects [Stockfish's White-positive scores](?path=/docs/packages-react-chess-stockfish-overview--docs). It returns centipawn loss only when both scores are in centipawns.
+
+```ts
+import type { Evaluation } from "@react-chess-tools/react-chess-stockfish";
+
+function centipawnLoss(
+  color: "w" | "b",
+  before: Evaluation | null,
+  after: Evaluation | null,
+) {
+  if (before?.type !== "cp" || after?.type !== "cp") return null;
+  const change = before.value - after.value;
+  return Math.max(0, color === "w" ? change : -change);
+}
+```
+
+For White, going from `+30` to `−80` costs 110 centipawns. For Black, going from `−30` to `+80` costs the same. In the example above, Black has mate in one after `g4`. Report the forced mate separately. A mate distance is measured in moves.
+
+## 4. Restart an interrupted analysis
+
+Store games by URL and completed evaluations by game URL, ply and engine settings. If the same game appears in two players' histories, the ply identifies whose move was analyzed. Keep account membership separate so both players can find their games.
+
+Await each queue write before consuming more work. If the import stops, start again with the same options and skip already completed jobs. Track missing PGNs, unsupported variants and parse errors separately from analyzed moves.
+
+[Review the download API and failure modes](?path=/docs/packages-react-chess-history-overview--docs) · [Explore engine analysis](?path=/docs/packages-react-chess-stockfish-overview--docs)

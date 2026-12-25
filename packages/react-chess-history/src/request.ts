@@ -1,10 +1,14 @@
 import type { GameHistoryOptions } from "./types";
 
+/** HTTP failure from a provider. Abort, network and parsing errors propagate separately. */
 export class GameHistoryHttpError extends Error {
+  /** HTTP response status code. */
   readonly status: number;
+  /** Raw Retry-After header, or null when absent or inaccessible. */
   readonly retryAfter: string | null;
 
   constructor(
+    /** Requested URL, including the archive month when applicable. */
     readonly url: string,
     response: Response,
   ) {

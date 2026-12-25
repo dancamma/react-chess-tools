@@ -14,6 +14,10 @@ A root owns one session. Its children can share the session from anywhere below 
 - **UCI** names the source square, destination and optional promotion piece. From the initial position, `g1f3` and `Nf3` describe the same move. `d2d1n` promotes a black pawn to a knight.
 - A **half-move** is one turn by one player. After `1. e4 e5`, Game has two history entries, the latest index is `1`, and White is on move two.
 
+## From a game archive to a position
+
+**PGN** stores a game's headers and moves. [History](?path=/docs/packages-react-chess-history-overview--docs) downloads PGNs for a player account. This is separate from the moves currently held by a mounted board. Parse each standard game with chess.js to [recover the FEN before and after each move](?path=/docs/packages-react-chess-history-analyze-games--docs).
+
 ## Choose the owner
 
 <Reference
