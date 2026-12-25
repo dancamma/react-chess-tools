@@ -1,0 +1,46 @@
+{
+  "name": "@react-chess-tools/react-chess-history",
+  "version": "0.0.0",
+  "description": "Stream and download player games from Chess.com and Lichess in the browser or on the server.",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs",
+      "default": "./dist/index.js"
+    }
+  },
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsup src/index.ts"
+  },
+  "keywords": [
+    "chess",
+    "chess.com",
+    "lichess",
+    "pgn",
+    "game-history"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "author": "Daniele Cammareri <daniele.cammareri@gmail.com>",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dancamma/react-chess-tools.git"
+  },
+  "bugs": {
+    "url": "https://github.com/dancamma/react-chess-tools/issues"
+  },
+  "homepage": "https://github.com/dancamma/react-chess-tools#readme",
+  "devDependencies": {
+    "chess.js": "^1.4.0"
+  }
+}

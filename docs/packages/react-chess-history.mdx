@@ -1,0 +1,234 @@
+import { Meta } from "@storybook/addon-docs/blocks";
+import { Example, Reference } from "../../src/stories/Guide";
+import History from "../../src/stories/examples/History";
+import source from "../../src/stories/examples/History.tsx?raw";
+
+<Meta title="Packages/react-chess-history/Overview" />
+
+# Player game history
+
+Read a player's finished public games from Chess.com or Lichess. Try **Chess.com** with `erik` or **Lichess** with `thibault`. Set **Most recent games** to `3` for a quick test. Leave it empty to request the full history.
+
+<Example source={source} story="packages-react-chess-history-history--download">
+  <History />
+</Example>
+
+**Prepare PGN** contacts the selected service. The download link appears when at least one game has notation. The form counts games without PGN separately. **Cancel** discards the unfinished file. **Show code** reveals the complete React form, including cleanup on unmount.
+
+To see how a game becomes an engine input, [review a mistake with Stockfish](?path=/docs/packages-react-chess-history-analyze-games--docs).
+
+## Installation
+
+```bash
+npm install @react-chess-tools/react-chess-history
+```
+
+The two functions work in modern browsers and Node.js 22+ with native Fetch and Web Streams. React is optional. The examples below use ES modules. CommonJS projects can use `require("@react-chess-tools/react-chess-history")` inside a Node.js script.
+
+## streamGames
+
+`streamGames(options)` returns an `AsyncGenerator<PlayerGame>`. The first iteration starts the download. Use it for large histories and await each storage or analysis job inside the loop. Breaking out of the loop closes the export.
+
+```ts
+import {
+  streamGames,
+  type GameHistoryOptions,
+} from "@react-chess-tools/react-chess-history";
+
+const accounts: GameHistoryOptions[] = [
+  { provider: "chess.com", username: "erik" },
+  { provider: "lichess", username: "thibault" },
+];
+
+for (const account of accounts) {
+  let count = 0;
+  for await (const game of streamGames(account)) {
+    console.log(account.provider, ++count, game.url);
+  }
+}
+```
+
+Each call reads one account in its own newest-first order. The loop completes one provider before starting the next. Set the handles independently. There is no combined sort or total count.
+
+## downloadGames
+
+`downloadGames(options)` returns a `Promise<PlayerGame[]>`. Use it for a recent-games view or a small export. An empty history resolves to `[]`. A failed request rejects the promise. To create a file from the array, collect the non-null PGNs and separate them with a blank line.
+
+```ts
+import { downloadGames } from "@react-chess-tools/react-chess-history";
+
+const games = await downloadGames({
+  provider: "chess.com",
+  username: "erik",
+  limit: 20,
+});
+const text = games.flatMap(({ pgn }) => (pgn ? [pgn.trim()] : [])).join("\n\n");
+console.log(text);
+```
+
+## GameHistoryOptions
+
+Both functions accept the same object. Import the public types from the package root.
+
+```ts
+import type {
+  GameHistoryOptions,
+  GameProvider,
+  PlayerGame,
+} from "@react-chess-tools/react-chess-history";
+```
+
+<Reference
+  rows={[
+    ["provider", "GameProvider", 'Required. Use "chess.com" or "lichess".'],
+    [
+      "username",
+      "string",
+      "Required. Enter the handle alone. Surrounding whitespace and case are ignored. Letters A–Z, digits, underscores and hyphens are accepted.",
+    ],
+    [
+      "limit?",
+      "number",
+      "Positive safe integer. Omit for all games. The limit applies before your filters and counts games without PGN.",
+    ],
+    [
+      "signal?",
+      "AbortSignal",
+      "Pass a fresh AbortController signal for each import. Abort it to stop a pending request and delivery of buffered records.",
+    ],
+    [
+      "fetch?",
+      "typeof fetch",
+      "Defaults to globalThis.fetch. Forward the headers and signal and return a Response with its body unread.",
+    ],
+  ]}
+/>
+
+## PlayerGame
+
+<Reference
+  headings={["Field", "Type", "Meaning"]}
+  rows={[
+    ["provider", "GameProvider", "Platform that supplied this game."],
+    [
+      "url",
+      "string",
+      "Game link. Use it as a unique key across repeated imports.",
+    ],
+    [
+      "white / black",
+      "string | null",
+      "Usernames in their original casing. An anonymous or computer opponent may have no name.",
+    ],
+    ["rated", "boolean", "Whether this game was rated."],
+    [
+      "variant",
+      "string",
+      'Regular chess is "standard". Other variants keep the platform’s identifier.',
+    ],
+    [
+      "pgn",
+      "string | null",
+      "Portable Game Notation containing headers and moves. Chess.com games without notation have null.",
+    ],
+  ]}
+/>
+
+## How much data is buffered?
+
+- [Chess.com](https://support.chess.com/en/articles/9650547-what-is-the-pubapi-and-how-do-i-use-it) provides an archive index. The iterator reads one month at a time, newest month first, sorting each month by end time. A small limit skips older months but still requires the current archive in full. Recent games may take time to appear.
+- [Lichess](https://lichess.org/api#tag/Games/operation/apiGamesUser) streams one JSON record per line, including the PGN. The iterator decodes records as they arrive. A limit is also sent as `max`. A missing PGN here interrupts the export.
+
+The form above holds the PGN file in browser memory. For a large account, store records as they arrive or stream to disk.
+
+## Write a file with Node.js
+
+Save the following as `export.mjs`, then run `node export.mjs`. The pipeline waits for disk writes. The exclusive file flag prevents replacing an existing file.
+
+```js
+import { createWriteStream } from "node:fs";
+import { pipeline } from "node:stream/promises";
+import { streamGames } from "@react-chess-tools/react-chess-history";
+
+async function* notation() {
+  for await (const game of streamGames({
+    provider: "lichess",
+    username: "thibault",
+  })) {
+    if (game.pgn) yield game.pgn.trim() + "\n\n";
+  }
+}
+
+await pipeline(notation(), createWriteStream("games.pgn", { flags: "wx" }));
+```
+
+If the pipeline fails, the file can be incomplete. Only expose it to users after the write succeeds. For an HTTP attachment, serve it as `application/x-chess-pgn` with `Content-Disposition: attachment; filename="games.pgn"`.
+
+## Cancel an import
+
+Pass the same signal through any custom Fetch wrapper. This example stops after 30 seconds. In a UI, call `controller.abort()` from the cancel handler and on unmount. An aborted signal cannot be reused.
+
+```ts
+import {
+  downloadGames,
+  GameHistoryHttpError,
+} from "@react-chess-tools/react-chess-history";
+
+const controller = new AbortController();
+const timer = setTimeout(() => controller.abort(), 30_000);
+try {
+  const games = await downloadGames({
+    provider: "lichess",
+    username: "thibault",
+    limit: 50,
+    signal: controller.signal,
+    fetch: async (input, init) => {
+      const response = await fetch(input, init);
+      console.log(response.status);
+      return response;
+    },
+  });
+  console.log(games.length);
+} catch (error) {
+  if (controller.signal.aborted) {
+    console.warn("Import cancelled");
+  } else {
+    if (error instanceof GameHistoryHttpError) {
+      console.warn(error.status, error.url, error.retryAfter);
+    }
+    throw error;
+  }
+} finally {
+  clearTimeout(timer);
+}
+```
+
+## GameHistoryHttpError
+
+Unsuccessful HTTP responses throw this error. It extends `Error` and exposes three read-only fields.
+
+<Reference
+  rows={[
+    ["status", "number", "HTTP response status."],
+    [
+      "url",
+      "string",
+      "Requested URL, including the month for a failed Chess.com archive.",
+    ],
+    [
+      "retryAfter",
+      "string | null",
+      "Raw Retry-After header when supplied and readable. No automatic retry is scheduled.",
+    ],
+  ]}
+/>
+
+## Troubleshooting
+
+- **No request starts.** Iterate the generator. Check the provider and username for a `TypeError`, and the limit for a `RangeError`.
+- **The browser reports a network error or HTTP 403/404.** Check the account on the selected platform. Browser policy and provider filtering can block requests. Run the same import on your server if needed. Node sends an identifying User-Agent. Browsers manage their own.
+- **HTTP 429.** Serialize imports per provider. Respect the retry header and [wait at least a minute for Lichess](https://lichess.org/page/api-tips).
+- **An import stops midway.** Network, cancellation and parsing errors are separate from HTTP errors. Save each game by URL. Start a fresh import and skip completed records. The package does not persist progress.
+- **The file has fewer games than requested.** A limit is a maximum. Check for missing notation and local filters.
+
+[Extract the player's moves](?path=/docs/packages-react-chess-history-analyze-games--docs) · [Open the PGN downloader](?path=/story/packages-react-chess-history-history--download)

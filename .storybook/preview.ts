@@ -52,6 +52,8 @@ const preview: Preview = {
             ["Overview", "*", "Theming"],
             "react-chess-bot",
             ["Overview", "*", "Theming"],
+            "react-chess-history",
+            ["Overview", "Analyze games", "*"],
           ],
           "Theming",
           ["Overview", "Theme Builder"],

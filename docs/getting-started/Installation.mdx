@@ -5,7 +5,7 @@ import { Reference } from "../../src/stories/Guide";
 
 # Installation
 
-Choose the smallest set of packages for your app. All five work together in a React 19 project with React DOM 19 and include TypeScript declarations.
+Choose the smallest set of packages for your app. All packages include TypeScript declarations. History also runs outside React.
 
 ## Choose a package
 
@@ -33,6 +33,7 @@ Choose the smallest set of packages for your app. All five work together in a Re
       "React + React DOM 19",
       "Use Game ^2.1.0 and Stockfish ^2.0.2. Bot and analysis can share the same static files.",
     ],
+    ["History", "None", "Stream player games with native Fetch."],
   ]}
 />
 
@@ -66,13 +67,21 @@ npm install @react-chess-tools/react-chess-stockfish
 npm install @react-chess-tools/react-chess-game @react-chess-tools/react-chess-stockfish @react-chess-tools/react-chess-bot
 ```
 
+### Player history
+
+```bash
+npm install @react-chess-tools/react-chess-history
+```
+
+Use [History](?path=/docs/packages-react-chess-history-overview--docs) directly in a modern browser or Node.js 22+. It uses native Fetch and Web Streams. To [review downloaded moves](?path=/docs/packages-react-chess-history-analyze-games--docs), add `chess.js` for PGN parsing and the Game and Stockfish packages for the interactive example.
+
 ## Match the examples
 
 The examples use the automatic JSX runtime. Paste a complete example into `App.tsx` in a React project. For a JavaScript project, remove type annotations and type-only imports. The Storybook layout, typography and button styles belong to the demos. Style your own controls with `className`, `style` or `asChild`.
 
 ## Serve the engine
 
-Skip this section for boards, clocks and puzzles. Both engine packages expect a browser worker. For the setup used in this Storybook, copy the matching files from [the project's public directory](https://github.com/dancamma/react-chess-tools/tree/main/.storybook/public) into your app's static directory, preserving the folder names.
+Skip this section for boards, clocks, puzzles and history downloads. Both engine packages expect a browser worker. For the setup used in this Storybook, copy the matching files from [the project's public directory](https://github.com/dancamma/react-chess-tools/tree/main/.storybook/public) into your app's static directory, preserving the folder names.
 
 ```text
 public/

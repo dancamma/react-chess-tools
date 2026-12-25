@@ -21,6 +21,8 @@ module.exports = {
       "<rootDir>/packages/react-chess-stockfish/src/index.ts",
     "^@react-chess-tools/react-chess-bot$":
       "<rootDir>/packages/react-chess-bot/src/index.ts",
+    "^@react-chess-tools/react-chess-history$":
+      "<rootDir>/packages/react-chess-history/src/index.ts",
   },
   collectCoverage: true,
   collectCoverageFrom: [

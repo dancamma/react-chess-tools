@@ -14,7 +14,7 @@ import { fileURLToPath } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const scratch = mkdtempSync(join(tmpdir(), "chess-package-exports-"));
-const packages = ["clock", "stockfish", "game", "puzzle", "bot"];
+const packages = ["clock", "stockfish", "game", "puzzle", "bot", "history"];
 
 try {
   const modules = join(scratch, "node_modules");
@@ -69,6 +69,13 @@ try {
       for (const [format, load] of [["ESM", () => import(id)], ["CJS", () => require(id)]]) {
         const library = await load();
         assert.ok(Object.keys(library).length > 0);
+        if (name === "history") {
+          const games = await library.downloadGames({
+            provider: "chess.com", username: "test",
+            fetch: async () => Response.json({ archives: [] }),
+          });
+          assert.deepEqual(games, []);
+        }
         if (name === "game") {
           assert.equal(library.mergeTheme({ state: { check: "red" } }).state.check, "red");
           assert.ok(renderToString(React.createElement(library.ChessGame.Root, null, React.createElement(library.ChessGame.Board))).length > 0);

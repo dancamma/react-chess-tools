@@ -6,6 +6,7 @@ import {
   Bot,
   ChartNoAxesCombined,
   ChessKnight,
+  Download,
   ChevronLeft,
   ChevronRight,
   Palette,
@@ -53,6 +54,12 @@ const FEATURES = [
     Bot,
     "Face the engine or watch two bots play.",
     "chessbot--human-vs-bot",
+  ],
+  [
+    "History",
+    Download,
+    "Download player games from Chess.com or Lichess.",
+    "history--download",
   ],
   [
     "Theming",
