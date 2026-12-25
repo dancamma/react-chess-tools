@@ -22,6 +22,7 @@
 | [@react-chess-tools/react-chess-clock](packages/react-chess-clock/README.md)         | A standalone chess clock component with multiple timing methods              | [![npm](https://img.shields.io/npm/v/@react-chess-tools/react-chess-clock.svg)](https://www.npmjs.com/package/@react-chess-tools/react-chess-clock)         |
 | [@react-chess-tools/react-chess-stockfish](packages/react-chess-stockfish/README.md) | Stockfish engine integration with evaluation bar and PV lines                | [![npm](https://img.shields.io/npm/v/@react-chess-tools/react-chess-stockfish.svg)](https://www.npmjs.com/package/@react-chess-tools/react-chess-stockfish) |
 | [@react-chess-tools/react-chess-bot](packages/react-chess-bot/README.md)             | Logical CPU players for `react-chess-game` powered by worker-based engines   | [![npm](https://img.shields.io/npm/v/@react-chess-tools/react-chess-bot.svg)](https://www.npmjs.com/package/@react-chess-tools/react-chess-bot)             |
+| [@react-chess-tools/react-chess-history](packages/react-chess-history/README.md)     | Stream public player games from Chess.com or Lichess in browsers and Node.js | [![npm](https://img.shields.io/npm/v/@react-chess-tools/react-chess-history.svg)](https://www.npmjs.com/package/@react-chess-tools/react-chess-history)     |
 
 ## Features
 
@@ -88,6 +89,27 @@ Components expose data attributes for CSS selectors:
 ```
 
 ## Quick Start
+
+### Player game history
+
+```bash
+npm install @react-chess-tools/react-chess-history
+```
+
+```ts
+import { streamGames } from "@react-chess-tools/react-chess-history";
+
+for await (const game of streamGames({
+  provider: "lichess",
+  username: "thibault",
+})) {
+  if (game.pgn && game.variant === "standard") {
+    console.log(game.url, game.pgn);
+  }
+}
+```
+
+Use `provider: "chess.com"` for Chess.com archives. See the [History guide](packages/react-chess-history/README.md) for cancellation, PGN downloads and extracting positions for engine analysis.
 
 ### Chess Game
 

@@ -1,0 +1,52 @@
+import { Meta } from "@storybook/addon-docs/blocks";
+import { Example } from "../../src/stories/Guide";
+import History from "../../src/stories/examples/History";
+import source from "../../src/stories/examples/History.tsx?raw";
+
+<Meta title="Packages/react-chess-history/Overview" />
+
+# Player game history
+
+Choose a platform and enter a public username. Leave the game count empty for the entire history. **Prepare PGN** contacts the selected platform directly. You can cancel at any time.
+
+<Example source={source} story="packages-react-chess-history-history--download">
+  <History />
+</Example>
+
+This example prepares the file in browser memory. For a large account, process each game as it arrives or write it to storage on your server.
+
+## Installation
+
+```bash
+npm install @react-chess-tools/react-chess-history
+```
+
+## Feed an analysis queue
+
+Both functions work in modern browsers and Node.js with native Fetch. Each game has a URL, provider, White and Black usernames, rated flag, variant and PGN. Some Chess.com games have no notation. Choose a compatible engine for each variant.
+
+```ts
+import { streamGames } from "@react-chess-tools/react-chess-history";
+
+for await (const game of streamGames({ provider: "lichess", username })) {
+  if (game.variant === "standard" && game.pgn) {
+    await enqueueAnalysis(game.url, game.pgn);
+  }
+}
+```
+
+Use the game URL as a unique key so a restarted import can resume without duplicating work. Awaiting your queue keeps the consumer in control of how quickly it reads.
+
+## Collect an array
+
+```ts
+import { downloadGames } from "@react-chess-tools/react-chess-history";
+
+const games = await downloadGames({
+  provider: "chess.com",
+  username,
+  limit: 50,
+});
+```
+
+Omit `limit` to collect all available games. Both functions accept an optional `signal` from an `AbortController` and a custom `fetch`. Failed requests throw `GameHistoryHttpError` with `status`, `url` and `retryAfter`. If browser requests are blocked, run the same import on the server.

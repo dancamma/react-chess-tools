@@ -1,3 +1,4 @@
+import history from "../../src/stories/examples/History.tsx?raw";
 import { games, puzzles, gameThemeCode, puzzleThemeCode } from "./board";
 import { clocks } from "./clock";
 import { bars, bots, engines, variations } from "./engine";
@@ -96,6 +97,12 @@ export const recipes = [
     "custom-weak-bot": "Set custom skill and move delay",
     "bot-arena": "Run a round-robin bot tournament",
   }),
+  ...group(
+    "History",
+    "packages-react-chess-history-history",
+    { download: history },
+    { download: "Download games from Chess.com or Lichess" },
+  ),
   ...group(
     "Themes",
     "theming-theme-builder",

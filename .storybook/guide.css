@@ -530,6 +530,30 @@
   flex-wrap: wrap;
   gap: 10px;
 }
+.example-live fieldset {
+  display: grid;
+  gap: 12px;
+  padding: 0 16px;
+  border: 0;
+  min-width: 0;
+}
+.example-live fieldset label {
+  display: grid;
+  gap: 4px;
+  text-align: left;
+  font-size: 14px;
+}
+.example-live form button {
+  background: var(--ink);
+  color: white;
+  border-radius: 6px;
+  min-height: 40px;
+  cursor: pointer;
+}
+.example-live form button:enabled:hover {
+  background: var(--green);
+}
+.example-live form :is(input, select),
 .finder-tools :is(input, select) {
   border: 1px solid #9aafa7;
   background: white;

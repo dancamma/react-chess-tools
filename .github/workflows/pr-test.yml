@@ -35,6 +35,9 @@ jobs:
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
 
+      - name: Test game history in Chromium
+        run: node scripts/test-history-browser.mjs
+
       - name: Test Tempo in production browsers
         run: npm run test:e2e --workspace @react-chess-tools/tempo
 

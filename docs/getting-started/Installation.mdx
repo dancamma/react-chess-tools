@@ -5,7 +5,7 @@ import { Reference } from "../../src/stories/Guide";
 
 # Installation
 
-Choose the smallest set of packages for your app. All five work together in a React 19 project with React DOM 19 and include TypeScript declarations.
+Choose the smallest set of packages for your app. All packages include TypeScript declarations. History also runs outside React.
 
 ## Choose a package
 
@@ -33,6 +33,7 @@ Choose the smallest set of packages for your app. All five work together in a Re
       "React + React DOM 19",
       "Use Game ^2.1.0 and Stockfish ^2.0.2. Bot and analysis can share the same static files.",
     ],
+    ["History", "None", "Stream player games with native Fetch."],
   ]}
 />
 
@@ -64,6 +65,12 @@ npm install @react-chess-tools/react-chess-stockfish
 
 ```bash
 npm install @react-chess-tools/react-chess-game @react-chess-tools/react-chess-stockfish @react-chess-tools/react-chess-bot
+```
+
+### Player history
+
+```bash
+npm install @react-chess-tools/react-chess-history
 ```
 
 ## Match the examples

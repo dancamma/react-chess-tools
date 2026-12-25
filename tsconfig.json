@@ -36,6 +36,9 @@
       ],
       "@react-chess-tools/react-chess-bot": [
         "./packages/react-chess-bot/src/index.ts"
+      ],
+      "@react-chess-tools/react-chess-history": [
+        "./packages/react-chess-history/src/index.ts"
       ]
     }
   },

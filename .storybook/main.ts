@@ -65,6 +65,10 @@ const config: StorybookConfig = {
             __dirname,
             "../packages/react-chess-bot/src/index.ts",
           ),
+          "@react-chess-tools/react-chess-history": resolve(
+            __dirname,
+            "../packages/react-chess-history/src/index.ts",
+          ),
         },
       },
     });
