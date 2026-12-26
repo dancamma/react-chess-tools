@@ -115,6 +115,7 @@ export class StockfishEngine {
   private appliedConfig: StockfishConfig = {};
   /** The FEN string currently being analyzed. */
   private currentFen: string = "";
+  private selectedMove: PVMove | null = null;
   /** UCI config options pending application (will be applied on next analysis). */
   private pendingConfig: StockfishConfig = {};
   /** Number of incoming bestmove responses to skip (due to stop commands). */
@@ -313,6 +314,8 @@ export class StockfishEngine {
       return;
     }
 
+    this.selectedMove = null;
+
     // Validate FEN
     try {
       validateFen(fen);
@@ -443,6 +446,17 @@ export class StockfishEngine {
   }
 
   /**
+   * Read the final UCI bestmove after a completed search. With limited
+   * strength this can differ from the first move of the top analysis line.
+   * Returns null during search or when no legal move was selected.
+   */
+  getSelectedMove(): PVMove | null {
+    if (this.engineState.type !== "ready" || this.mutableState.error)
+      return null;
+    return this.selectedMove && { ...this.selectedMove };
+  }
+
+  /**
    * Update the engine configuration.
    *
    * Changes will take effect on the next analysis start.
@@ -533,19 +547,16 @@ export class StockfishEngine {
     };
   }
 
-  private setFallbackBestLine(bestMove: string): void {
-    if (
-      this.mutableState.principalVariations.length > 0 ||
-      this.currentFen.length === 0
-    ) {
-      return;
-    }
-
+  private recordBestMove(bestMove: string): void {
+    if (!this.currentFen) return;
     const moves = uciToPvMoves([bestMove], this.currentFen);
 
-    if (moves.length === 0) {
-      return;
-    }
+    // The PV parser preserves invalid tokens verbatim for display. A player
+    // needs a legal move, including when the engine returns the null move 0000.
+    if (!moves.length || moves[0].san === bestMove) return;
+    this.selectedMove = { ...moves[0] };
+    this.mutableState.hasResults = true;
+    if (this.mutableState.principalVariations.length > 0) return;
 
     const fallbackLine: PrincipalVariation = {
       rank: 1,
@@ -829,18 +840,16 @@ export class StockfishEngine {
 
     // Parse bestmove
     // Format: "bestmove e2e4 ponder e7e5" or "bestmove (none)"
-    const parts = line.split(" ");
-    const bestMove = parts[1];
+    const bestMove = line.split(/\s+/)[1];
 
-    // A bestmove that arrives while a replacement analysis is already queued
-    // belongs to the interrupted position, not to the one now in `currentFen`.
-    const isSupersededResult =
-      currentState.type === "stopping" && !!currentState.pendingAnalysis;
-
-    if (bestMove && bestMove !== "(none)" && !isSupersededResult) {
-      // We have a best move, update state
-      this.mutableState.hasResults = true;
-      this.setFallbackBestLine(bestMove);
+    // During replacement the old search still owes us a bestmove, but
+    // currentFen already belongs to the new search.
+    if (
+      currentState.type === "analyzing" &&
+      bestMove &&
+      bestMove !== "(none)"
+    ) {
+      this.recordBestMove(bestMove);
     }
 
     if (currentState.type === "stopping") {
