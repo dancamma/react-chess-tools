@@ -478,6 +478,12 @@ Each line element (rendered for each PV) provides these data attributes:
 }
 ```
 
+## Playing a move with StockfishEngine
+
+Use `engine.getSelectedMove()` in the ready notification after a search. It returns the final UCI `bestmove` as `{ uci, san }`, or `null` while searching or when there is no playable result. Starting another search clears the selection.
+
+A strength-limited engine can choose a different move from its highest-rated line. For analysis, `engine.getBestMove()` still returns the first move of that line. Reading the selection leaves the evaluation and principal variations unchanged.
+
 ## Utility Functions
 
 The package exports several utility functions for working with evaluations:

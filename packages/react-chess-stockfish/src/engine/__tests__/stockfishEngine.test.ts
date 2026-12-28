@@ -863,6 +863,44 @@ describe("StockfishEngine", () => {
       expect(bestMove).toBeNull();
     });
 
+    it("exposes the final selection separately from the top PV", () => {
+      mockWorker.simulateMessage("readyok");
+      mockWorker.simulateMessage("info depth 8 score cp 35 pv e2e4 c7c5");
+      expect(engine.getSelectedMove()).toBeNull();
+
+      const onReady = jest.fn();
+      engine.subscribe(() => {
+        if (engine.getSnapshot().status === "ready") {
+          onReady(engine.getSelectedMove());
+        }
+      });
+      mockWorker.simulateMessage("bestmove d2d4 ponder d7d5");
+      expect(onReady).toHaveBeenCalledWith({ uci: "d2d4", san: "d4" });
+      expect(engine.getBestMove()).toEqual({ uci: "e2e4", san: "e4" });
+      expect(engine.getSnapshot().bestLine?.moves[0].san).toBe("e4");
+      const result = engine.getSelectedMove()!;
+      result.san = "e4";
+      expect(engine.getSelectedMove()?.san).toBe("d4");
+
+      engine.startAnalysis(engine.getSnapshot().fen, { skillLevel: 1 });
+      expect(engine.getSelectedMove()).toBeNull();
+      mockWorker.simulateMessage("readyok");
+      engine.stopAnalysis();
+      mockWorker.simulateMessage("bestmove d2d4");
+      expect(engine.getSelectedMove()).toBeNull();
+    });
+
+    it.each(["0000", "(none)", "e2e5"])(
+      "does not offer %s for play",
+      (token) => {
+        mockWorker.simulateMessage("readyok");
+        mockWorker.simulateMessage("info depth 4 score cp 12 pv e2e4");
+        mockWorker.simulateMessage("bestmove " + token);
+        expect(engine.getSelectedMove()).toBeNull();
+        expect(engine.getBestMove()?.san).toBe("e4");
+      },
+    );
+
     it("falls back to bestmove when no PV info was emitted", () => {
       mockWorker.simulateMessage("bestmove e2e4");
 
@@ -875,6 +913,7 @@ describe("StockfishEngine", () => {
         moves: [{ uci: "e2e4", san: "e4" }],
       });
       expect(snapshot.principalVariations).toEqual([snapshot.bestLine]);
+      expect(engine.getSelectedMove()).toEqual({ uci: "e2e4", san: "e4" });
       expect(engine.getBestMove()).toEqual({ uci: "e2e4", san: "e4" });
     });
   });
@@ -1186,6 +1225,10 @@ describe("StockfishEngine", () => {
         expect(snapshot.hasResults).toBe(false);
         expect(snapshot.bestLine).toBeNull();
         expect(engine.getBestMove()).toBeNull();
+        expect(engine.getSelectedMove()).toBeNull();
+        mockWorker.simulateMessage("readyok");
+        mockWorker.simulateMessage("bestmove e7e5");
+        expect(engine.getSelectedMove()?.san).toBe("e5");
 
         jest.useRealTimers();
       });
