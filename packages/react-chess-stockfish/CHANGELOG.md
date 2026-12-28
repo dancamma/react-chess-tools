@@ -1,5 +1,11 @@
 # @react-chess-tools/react-chess-stockfish
 
+## 2.1.0
+
+### Minor Changes
+
+- 8e13658: Expose the engine's final move through StockfishEngine.getSelectedMove() so players can respect strength limits while preserving analysis lines.
+
 ## 2.0.3
 
 ### Patch Changes
